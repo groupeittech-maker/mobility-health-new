@@ -85,7 +85,7 @@ function setListPlaceholder(message) {
     if (!list) {
         return;
     }
-    list.innerHTML = `<tr><td colspan="13" class="muted" style="text-align:center;padding:1rem;">${escapeHtml(message)}</td></tr>`;
+    list.innerHTML = `<tr><td colspan="14" class="muted" style="text-align:center;padding:1rem;">${escapeHtml(message)}</td></tr>`;
     if (typeof paginateList === 'function') {
         paginateList(TRANSACTIONS_LIST_ID);
     }
@@ -117,7 +117,12 @@ async function enrichTransactionsWithCourtiers(transactions) {
         const total = Number(next.montant_total || 0);
         const mh = Number(next.montant_mh || 0);
         const assureur = Number(next.montant_assureur || 0);
-        const computedBroker = total - mh - assureur;
+        const reassureur = Number(next.montant_reassureur || 0);
+        const ekyc = Number(next.montant_ekyc || 0);
+        // Reliquat courtier éventuel : total − toutes les autres parts
+        // (réassureur et eKYC inclus — sinon on invente une commission
+        // pour un courtier qui n'existe pas).
+        const computedBroker = total - mh - assureur - reassureur - ekyc;
 
         if (isRefunded) {
             next.montant_assureur = 0;
@@ -276,6 +281,7 @@ function buildTransactionRow(item, showActions) {
             <td class="num">${formatAmount(item.montant_assureur)}</td>
             <td class="num">${formatShareAmount(item.montant_courtier)}</td>
             <td class="num">${formatShareAmount(item.montant_reassureur)}${item.reassureur_nom ? ` <span class="muted">(${escapeHtml(item.reassureur_nom)})</span>` : ''}</td>
+            <td class="num">${formatShareAmount(item.montant_ekyc)}</td>
             <td class="num">${formatAmount(item.montant_mh)}</td>
             <td>${statusBadge}</td>
             <td>${actionCell}</td>

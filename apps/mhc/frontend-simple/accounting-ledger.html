@@ -86,6 +86,7 @@
                                 <th class="num">Part assureur</th>
                                 <th class="num">Commission courtier</th>
                                 <th class="num">Part réassureur</th>
+                                <th class="num">Part eKYC</th>
                                 <th class="num">Commission MHC</th>
                                 <th>Statut</th>
                                 <th>Action</th>
@@ -97,7 +98,7 @@
                     </table>
                 </div>
                 <p class="table-note muted">
-                    * Pour les paiements de souscription : la <strong>Part assureur</strong> = prime nette assureur après éventuelle commission courtier ; la <strong>Commission courtier</strong> = pourcentage paramétré sur la prime ; la <strong>Commission MHC</strong> = frais de services.
+                    * Pour les paiements de souscription : la <strong>Part assureur</strong> = prime nette assureur après éventuelle commission courtier ; la <strong>Commission courtier</strong> = pourcentage paramétré sur la prime ; la <strong>Commission MHC</strong> = reliquat de la prime nette + frais de services, net de la part eKYC. La somme des parts (assureur + courtier + réassureur + eKYC + MHC) est toujours égale au total encaissé.
                     En cas de remboursement, la commission courtier est annulée et la part MH reste basée sur les frais de service.
                 </p>
             </div>
@@ -116,7 +117,7 @@
     <script src="js/currency.js?v=2"></script>
     <script src="js/table-pagination.js?v=2"></script>
     <script src="js/table-top-scrollbar.js?v=3"></script>
-    <script src="js/accounting-ledger.js?v=4"></script>
+    <script src="js/accounting-ledger.js?v=5"></script>
     <script src="js/backoffice-nav.js?v=26"></script>
 </body>
 </html>
