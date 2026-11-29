@@ -59,10 +59,11 @@ body {
     background: #fff;
     border: 1px solid #e7e3ee;
     border-radius: 14px;
-    padding: 1rem 1.25rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 0.8rem 1rem;
+    padding: 0.55rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.1rem;
     box-shadow: 0 1px 2px rgba(40, 20, 70, 0.06), 0 4px 16px rgba(40, 20, 70, 0.06);
 }
 
@@ -277,8 +278,18 @@ body {
 
 .filter-group {
     display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.filter-group.search-group {
+    flex: 1 1 160px;
+    min-width: 140px;
+}
+
+.filter-group.search-group input {
+    flex: 1;
+    min-width: 0;
 }
 
 .filter-group label {
@@ -294,8 +305,8 @@ body {
 .filter-group input {
     border: 1px solid #e7e3ee;
     border-radius: 0.55rem;
-    padding: 0.5rem 0.7rem;
-    font-size: 0.8rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.78rem;
     background: #fff;
     color: #4b4360;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -728,10 +739,10 @@ body {
 }
 
 .filters-panel-hint {
-    grid-column: 1 / -1;
-    margin: 0 0 0.25rem;
-    font-size: 0.9rem;
-    line-height: 1.4;
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: 0.72rem;
+    line-height: 1.3;
 }
 
 .invoice-workflow {
