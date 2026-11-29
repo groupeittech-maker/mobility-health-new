@@ -26,7 +26,6 @@ const RECAP_SHARE_KEYS = [
     'montant_assureur',
     'montant_courtier',
     'montant_reassureur',
-    'montant_ekyc',
     'montant_mh',
     'montant_assure',
 ];
@@ -36,7 +35,6 @@ const RECAP_SHARE_LABELS = {
     montant_assureur: 'Part assureur',
     montant_courtier: 'Commission courtier',
     montant_reassureur: 'Part réassureur',
-    montant_ekyc: 'Part eKYC',
     montant_mh: 'Part MHC nette',
     montant_assure: 'Reversé assuré',
 };
@@ -251,7 +249,6 @@ function renderRecapTable() {
                 <td class="${recapCellClass('montant_assureur')}">${formatRecapAmount(acc.montant_assureur)}</td>
                 <td class="${recapCellClass('montant_courtier')}">${formatRecapAmount(acc.montant_courtier)}</td>
                 <td class="${recapCellClass('montant_reassureur')}">${formatRecapAmount(acc.montant_reassureur)}</td>
-                <td class="${recapCellClass('montant_ekyc')}">${formatRecapAmount(acc.montant_ekyc)}</td>
                 <td class="${recapCellClass('montant_mh')}">${formatRecapAmount(acc.montant_mh)}</td>
                 <td class="${recapCellClass('montant_assure')}">${formatRecapAmount(acc.montant_assure)}</td>
             </tr>`
@@ -272,7 +269,6 @@ function renderRecapTable() {
             <td class="${recapCellClass('montant_assureur')}">${formatRecapAmount(total.montant_assureur)}</td>
             <td class="${recapCellClass('montant_courtier')}">${formatRecapAmount(total.montant_courtier)}</td>
             <td class="${recapCellClass('montant_reassureur')}">${formatRecapAmount(total.montant_reassureur)}</td>
-            <td class="${recapCellClass('montant_ekyc')}">${formatRecapAmount(total.montant_ekyc)}</td>
             <td class="${recapCellClass('montant_mh')}">${formatRecapAmount(total.montant_mh)}</td>
             <td class="${recapCellClass('montant_assure')}">${formatRecapAmount(total.montant_assure)}</td>
         </tr>`;

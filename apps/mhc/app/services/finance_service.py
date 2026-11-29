@@ -370,7 +370,7 @@ class FinanceService:
         - Canal courtier : courtier = C % × PN, puis reliquat → réassureur r %,
           MHC (100 − r) % du reliquat. Assureur = 0.
         - Chargements (Coût de Police + Taxe + taxes additionnelles) → MHC.
-        - eKYC : 350 FCFA/dossier prélevés sur la part MHC.
+        - Aucune part eKYC : annulée (décision métier), MHC conserve tout le reliquat.
         """
         rep = LedgerRepartition()
         mt = (montant_total or Decimal("0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -451,9 +451,12 @@ class FinanceService:
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
 
+        # Part eKYC annulée (décision métier) : aucun prélèvement eKYC dans la
+        # répartition — MHC conserve l'intégralité de sa part. L'identité est
+        # donc : total = assureur + courtier + réassureur + MHC.
         mh_gross = (mh_pn + chargements).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        rep.ekyc = FinanceService.ledger_ekyc_share(subscription, mh_gross)
-        rep.mhc = (mh_gross - rep.ekyc).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        rep.ekyc = Decimal("0.00")
+        rep.mhc = mh_gross
         return rep
 
     @staticmethod

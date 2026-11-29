@@ -281,7 +281,6 @@ function buildTransactionRow(item, showActions) {
             <td class="num">${formatAmount(item.montant_assureur)}</td>
             <td class="num">${formatShareAmount(item.montant_courtier)}</td>
             <td class="num">${formatShareAmount(item.montant_reassureur)}${item.reassureur_nom ? ` <span class="muted">(${escapeHtml(item.reassureur_nom)})</span>` : ''}</td>
-            <td class="num">${formatShareAmount(item.montant_ekyc)}</td>
             <td class="num">${formatAmount(item.montant_mh)}</td>
             <td>${statusBadge}</td>
             <td>${actionCell}</td>
