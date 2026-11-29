@@ -281,7 +281,20 @@
     }
 
     // ---------- Init ----------
+    // La prise en charge est réservée au pôle médical (matrice des permissions) :
+    // masquer le bloc pour les autres rôles (opérateurs SOS, agent sinistre…).
+    function applyPriseEnChargePermission() {
+        const role = (localStorage.getItem('user_role') || '').toLowerCase().trim();
+        const allowed = ['admin', 'medecin_conseil', 'agent_medical_partenaire',
+                         'agent_medical_mhc', 'medical_reviewer', 'superviseur_affaires_medicales'];
+        if (!allowed.includes(role)) {
+            const btn = $('btnPriseEnCharge');
+            if (btn) btn.closest('.action-card').style.display = 'none';
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
+        applyPriseEnChargePermission();
         const ok = await requireAuth();
         if (!ok) return;
         const params = new URLSearchParams(window.location.search);

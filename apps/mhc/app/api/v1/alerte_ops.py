@@ -23,7 +23,7 @@ from app.api.v1.sos import (
     notify_hospital_reception,
 )
 from app.core.database import get_db
-from app.core.permissions import F_ALERTE_SOS, LEVEL_CONSULTATION, LEVEL_EDITION, has_permission
+from app.core.permissions import F_ALERTE_SOS, F_PRISE_EN_CHARGE, LEVEL_CONSULTATION, LEVEL_EDITION, has_permission
 from app.models.alerte import Alerte
 from app.models.alerte_ops import AlerteEvent, AlerteNote, AlerteStatutMedical
 from app.models.hospital import Hospital
@@ -460,6 +460,12 @@ async def execute_action(alerte_id: int, payload: ActionRequest, db: Session = D
         label = "Ambulance en route"
 
     elif payload.action == "prise_en_charge":
+        # Habilitation métier dédiée : la prise en charge est réservée au pôle
+        # médical (médecin-conseil, agent médical) — pas aux opérateurs SOS ni
+        # à l'agent sinistre, même s'ils éditent les alertes.
+        if not has_permission(_role_str(current_user), F_PRISE_EN_CHARGE, LEVEL_EDITION):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail="La prise en charge est réservée au pôle médical (médecin-conseil, agent médical)")
         # Accord de prise en charge (étape 2a) : statut « Accord du
         # médecin-conseil », AUCUN bon émis — la clinique émet le bon 111 à
         # l'acceptation du patient (étape 3).
