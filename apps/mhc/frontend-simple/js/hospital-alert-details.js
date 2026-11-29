@@ -2836,6 +2836,14 @@ function initDossierTabs() {
         });
     });
 
+    // ?tab=<key> ouvre directement l'onglet demandé (ex. « Bons et attestations »
+    // depuis la liste médecin) si cet onglet a du contenu pour ce dossier.
+    const requestedTab = new URLSearchParams(window.location.search).get('tab');
+    if (requestedTab) {
+        const btn = buttons.find((b) => b.dataset.tab === requestedTab);
+        if (btn) btn.classList.add('active');
+    }
+
     refresh();
 }
 

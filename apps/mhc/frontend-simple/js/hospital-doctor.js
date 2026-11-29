@@ -397,7 +397,7 @@ function renderPriorityBadgeHtml(priority) {
 }
 
 // Ligne de tableau au modèle du « Centre d'alerte des urgences » —
-// ligne cliquable = aperçu du dossier, colonne Actions = Traiter / Détails.
+// ligne cliquable = aperçu du dossier, colonne Actions = Traiter / Bons et attestations.
 function typeUrgenceLabel(alert) {
     const desc = (alert.description || '').toLowerCase();
     if (desc.includes('accident')) return 'Accident';
@@ -426,9 +426,8 @@ function buildDoctorToTreatCard(alert, sinistre) {
             <td class="table-actions">
                 <select class="action-select">
                     <option value="">⚙️ Actions</option>
-                    <option data-act="preview" data-arg="${alert.id}">👁 Aperçu</option>
                     <option data-href="hospital-doctor-report.html?alert_id=${alert.id}">📋 Traiter</option>
-                    <option data-href="${dossierUrl}">📄 Détails</option>
+                    <option data-href="${dossierUrl}&tab=documents">📄 Bons et attestations</option>
                 </select>
             </td>
         </tr>
@@ -455,14 +454,6 @@ function bindDoctorToTreatCardList(cardList) {
             const id = Number(li.getAttribute('data-row-alert-id'));
             selectDoctorCase(id);
         });
-        const preview = li.querySelector('[data-preview-case]');
-        if (preview) {
-            preview.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                selectDoctorCase(Number(li.getAttribute('data-row-alert-id')));
-            });
-        }
     });
 }
 
@@ -573,7 +564,7 @@ function buildDoctorHistoryCard(alert, sinistre) {
             <td>${escapeHtml(hospital.nom || '—')}</td>
             <td>${escapeHtml(hospital.pays || '—')}</td>
             <td>${statusBadge}<div class="muted" style="font-size:.7rem;margin-top:.15rem">Rapport : ${reportStatus}</div></td>
-            <td class="table-actions"><select class="action-select"><option value="">⚙️ Actions</option><option data-href="${dossierUrl}">📄 Détails</option></select></td>
+            <td class="table-actions"><select class="action-select"><option value="">⚙️ Actions</option><option data-href="${dossierUrl}&tab=documents">📄 Bons et attestations</option></select></td>
         </tr>
     `;
 }
@@ -1370,10 +1361,6 @@ function escapeHtml(text) {
 }
 
 window.selectDoctorCase = selectDoctorCase;
-// Actions de ligne (select) : « Aperçu » ouvre le dossier en place.
-window.mhRowAction = function (act, arg) {
-    if (act === 'preview') selectDoctorCase(Number(arg));
-};
 
 // Le sélecteur de mode de sortie suit la case « clôturer le séjour » :
 // le bulletin de sortie est émis avec le rapport, il est donc obligatoire.
