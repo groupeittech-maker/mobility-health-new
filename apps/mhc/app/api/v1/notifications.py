@@ -141,7 +141,10 @@ async def _get_notifications_handler(
     
     # Pour les opérateurs SOS, ils peuvent voir toutes les notifications liées aux alertes SOS
     # et aux factures, pas seulement les leurs
-    sos_notification_types = ["sos_alert_received", "invoice_received", "sos_alert_hospital"]
+    # sos_alert_hospital exclu : ces notifications sont personnelles au personnel
+    # hospitalier — les inclure les dupliquait chez chaque opérateur (une par
+    # agent réception de l'hôpital).
+    sos_notification_types = ["sos_alert_received", "invoice_received"]
     
     if current_user.role == Role.SOS_OPERATOR or current_user.role == Role.AGENT_SINISTRE_MH:
         # Les opérateurs SOS voient leurs propres notifications ET les notifications SOS
@@ -197,7 +200,10 @@ async def get_notification(
     current_user: User = Depends(get_current_user)
 ):
     """Get notification by ID"""
-    sos_notification_types = ["sos_alert_received", "invoice_received", "sos_alert_hospital"]
+    # sos_alert_hospital exclu : ces notifications sont personnelles au personnel
+    # hospitalier — les inclure les dupliquait chez chaque opérateur (une par
+    # agent réception de l'hôpital).
+    sos_notification_types = ["sos_alert_received", "invoice_received"]
     
     # Pour les opérateurs SOS, ils peuvent accéder aux notifications SOS même si elles ne leur appartiennent pas
     if current_user.role == Role.SOS_OPERATOR or current_user.role == Role.AGENT_SINISTRE_MH:
@@ -230,7 +236,10 @@ async def mark_notification_as_read(
     current_user: User = Depends(get_current_user)
 ):
     """Marquer une notification comme lue"""
-    sos_notification_types = ["sos_alert_received", "invoice_received", "sos_alert_hospital"]
+    # sos_alert_hospital exclu : ces notifications sont personnelles au personnel
+    # hospitalier — les inclure les dupliquait chez chaque opérateur (une par
+    # agent réception de l'hôpital).
+    sos_notification_types = ["sos_alert_received", "invoice_received"]
     
     # Pour les opérateurs SOS, ils peuvent marquer comme lues les notifications SOS même si elles ne leur appartiennent pas
     if current_user.role == Role.SOS_OPERATOR or current_user.role == Role.AGENT_SINISTRE_MH:

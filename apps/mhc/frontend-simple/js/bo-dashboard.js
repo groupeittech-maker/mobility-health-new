@@ -230,8 +230,8 @@
             ).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:1rem">Aucune alerte active</td></tr>';
         }
 
-        // À traiter en priorité — notifications non lues (top 5)
-        loadPriority();
+        // Bloc « À traiter en priorité » retiré (décision métier) :
+        // les notifications sont déjà accessibles sous la cloche.
 
     }
 
