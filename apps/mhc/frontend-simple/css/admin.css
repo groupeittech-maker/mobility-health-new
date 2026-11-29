@@ -11808,3 +11808,199 @@ body.mh-drawer-open {
     margin: 0;
     font-size: 0.9rem;
 }
+
+/* ==================== Tiroir latéral — dossier de souscription ==================== */
+
+/* L'overlay devient un ancrage à droite pour le tiroir */
+.mh-modal-overlay:has(.dossier-drawer) {
+    justify-content: flex-end;
+    padding: 0;
+}
+
+.dossier-drawer {
+    width: min(560px, 96vw);
+    max-width: 96vw;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    box-shadow: -12px 0 40px rgba(15, 23, 42, 0.22);
+    animation: dossierDrawerIn 0.22s ease-out;
+}
+
+@keyframes dossierDrawerIn {
+    from { transform: translateX(48px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+/* Zone de décision fixe en haut, sous l'en-tête — visible sans scroll */
+.dossier-drawer-decision {
+    flex-shrink: 0;
+    padding: 0.6rem 1rem;
+    background: #f8f7ff;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.dossier-drawer-decision[hidden] {
+    display: none !important;
+}
+
+.dossier-drawer-decision .dossier-decision-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.85rem;
+}
+
+.dossier-drawer-decision textarea {
+    width: 100%;
+    font-size: 0.82rem;
+    padding: 0.4rem 0.55rem;
+    margin-bottom: 0.45rem;
+    resize: vertical;
+}
+
+.dossier-drawer-decision .decision-btns {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.dossier-drawer-decision .decision-btns .btn {
+    flex: 1;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+.dossier-drawer-decision .dossier-readonly-note {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin: 0;
+}
+
+/* ---------- Corps compact et lisible ---------- */
+
+.dossier-drawer .mh-modal-scroll {
+    padding: 0.75rem 1rem;
+    background: #fafafc;
+}
+
+.dossier-drawer .dossier-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+}
+
+@media (max-width: 560px) {
+    .dossier-drawer .dossier-grid { grid-template-columns: 1fr; }
+}
+
+.dossier-drawer .dossier-card {
+    background: #fff;
+    border: 1px solid #eceaf3;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+}
+
+.dossier-drawer .dossier-card h4 {
+    margin: 0 0 0.35rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6d28d9;
+}
+
+.dossier-drawer .dossier-field {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6rem;
+    padding: 0.18rem 0;
+    font-size: 0.8rem;
+    border-bottom: 1px dashed #f1f0f7;
+}
+
+.dossier-drawer .dossier-field:last-child {
+    border-bottom: none;
+}
+
+.dossier-drawer .dossier-field span {
+    color: #64748b;
+    flex-shrink: 0;
+}
+
+.dossier-drawer .dossier-field strong {
+    text-align: right;
+    font-weight: 600;
+    word-break: break-word;
+}
+
+.dossier-drawer .dossier-block-title {
+    margin: 0.9rem 0 0.4rem;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6d28d9;
+    border-bottom: 1px solid #eceaf3;
+    padding-bottom: 0.25rem;
+}
+
+.dossier-drawer .dossier-steps {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.dossier-drawer .dossier-step {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #eceaf3;
+    border-radius: 8px;
+    padding: 0.5rem 0.6rem;
+    text-align: center;
+}
+
+.dossier-drawer .dossier-step .step-dot {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    margin: 0 auto 0.3rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.dossier-drawer .dossier-step.approved .step-dot { background: #dcfce7; color: #15803d; }
+.dossier-drawer .dossier-step.rejected .step-dot { background: #fee2e2; color: #b91c1c; }
+.dossier-drawer .dossier-step.pending .step-dot { background: #fef3c7; color: #b45309; }
+
+.dossier-drawer .dossier-step .step-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.dossier-drawer .dossier-step .step-meta {
+    font-size: 0.68rem;
+    color: #94a3b8;
+    margin-top: 0.15rem;
+}
+
+.dossier-drawer .dossier-questionnaire,
+.dossier-drawer .dossier-doc {
+    background: #fff;
+    border: 1px solid #eceaf3;
+    border-radius: 8px;
+    padding: 0.5rem 0.7rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.8rem;
+}
+
+.dossier-drawer .dossier-photo {
+    max-width: 72px;
+    max-height: 72px;
+    border-radius: 6px;
+    border: 1px solid #e2e8f0;
+    object-fit: cover;
+}

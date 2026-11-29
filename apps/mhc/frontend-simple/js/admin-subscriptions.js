@@ -517,28 +517,32 @@ function _renderDossierHtml(dossier) {
     html += _dossierBlock('Documents du voyage', _renderDocuments(dossier.documents_projet_voyage));
     html += _dossierBlock("Vérification d'identité (eKYC)", `<div id="dossierEkyc"><p class="muted">Chargement du dossier eKYC…</p></div>`);
 
-    // Actions de validation selon l'étape en attente et le rôle courant.
-    const step = _pendingValidationStep(dossier);
-    if (step && dossier.souscription_status === 'en_attente_validation') {
-        const role = _currentRole();
-        if (_REVIEW_ROLES_BY_STEP[step].includes(role)) {
-            html += `<div class="dossier-decision" id="dossierActions" data-step="${step}">
-                <h4>Votre décision — ${_STEP_LABELS[step]}</h4>
-                <textarea id="dossierNotes" class="form-input" rows="3" placeholder="Notes / motif (recommandé en cas de refus)"></textarea>
-                <div class="decision-btns">
-                    <button type="button" class="btn btn-primary" id="dossierApprove">✓ Approuver</button>
-                    <button type="button" class="btn btn-outline" id="dossierReject" style="color:#b91c1c;border-color:#fca5a5;">✕ Refuser</button>
-                </div>
-            </div>`;
-        } else {
-            html += `<div class="dossier-readonly-note">
-                Votre rôle permet la consultation. ${_STEP_LABELS[step]} est réservée
-                ${step === 'medecin' ? 'au personnel médical MHC (médecin référent, agent médical).' : "à l'agent de production MHC."}
-            </div>`;
-        }
-    }
-
     return html || '<p>Aucune information disponible pour ce dossier.</p>';
+}
+
+/// Zone de décision affichée EN HAUT du tiroir (hors zone scrollable) —
+/// le valideur voit les boutons immédiatement, sans chercher en bas.
+function _renderDecisionHtml(dossier) {
+    const step = _pendingValidationStep(dossier);
+    if (!step || dossier.souscription_status !== 'en_attente_validation') return '';
+    const role = _currentRole();
+    if (_REVIEW_ROLES_BY_STEP[step].includes(role)) {
+        return `<div class="dossier-decision" id="dossierActions" data-step="${step}">
+            <div class="dossier-decision-head">
+                <strong>Votre décision</strong>
+                <span class="muted">${_STEP_LABELS[step]}</span>
+            </div>
+            <textarea id="dossierNotes" class="form-input" rows="2" placeholder="Notes / motif (recommandé en cas de refus)"></textarea>
+            <div class="decision-btns">
+                <button type="button" class="btn btn-primary" id="dossierApprove">✓ Approuver</button>
+                <button type="button" class="btn btn-outline" id="dossierReject" style="color:#b91c1c;border-color:#fca5a5;">✕ Refuser</button>
+            </div>
+        </div>`;
+    }
+    return `<div class="dossier-readonly-note">
+        Consultation seule — ${_STEP_LABELS[step]} réservée
+        ${step === 'medecin' ? 'au personnel médical MHC.' : "à l'agent de production MHC."}
+    </div>`;
 }
 
 async function _submitDossierDecision(dossierId, approved) {
@@ -577,14 +581,15 @@ function _ensureDossierModal() {
     overlay.className = 'mh-modal-overlay';
     overlay.hidden = true;
     overlay.innerHTML = `
-        <div class="reception-dossier-modal" style="max-width:860px;">
+        <div class="reception-dossier-modal dossier-drawer">
             <div class="mh-modal-header">
                 <h3 id="subDossierTitle">Dossier de souscription</h3>
                 <div class="mh-modal-header-actions">
                     <span id="subDossierStatus"></span>
-                    <button type="button" class="btn btn-outline btn-sm" id="subDossierClose">Fermer</button>
+                    <button type="button" class="btn btn-outline btn-sm" id="subDossierClose">✕</button>
                 </div>
             </div>
+            <div class="dossier-drawer-decision" id="subDossierDecision"></div>
             <div class="mh-modal-scroll" id="subDossierBody"></div>
         </div>`;
     document.body.appendChild(overlay);
@@ -602,6 +607,8 @@ async function viewSubscription(id) {
     overlay.hidden = false;
     title.textContent = `Dossier — souscription #${id}`;
     document.getElementById('subDossierStatus').innerHTML = '';
+    const dz = document.getElementById('subDossierDecision');
+    if (dz) { dz.innerHTML = ''; dz.hidden = true; }
     body.innerHTML = '<div class="mh-modal-loading"><div class="spinner"></div><p>Chargement du dossier…</p></div>';
     try {
         const dossier = await adminSubscriptionsAPI.getDossier(id);
@@ -613,7 +620,10 @@ async function viewSubscription(id) {
         document.getElementById('subDossierStatus').innerHTML =
             `<span class="status-badge ${stCls}">${escapeHtml(dossier.souscription_status || '—')}</span>`;
         body.innerHTML = _renderDossierHtml(dossier);
-        _bindDossierActions(body, dossier);
+        const decisionZone = document.getElementById('subDossierDecision');
+        decisionZone.innerHTML = _renderDecisionHtml(dossier);
+        decisionZone.hidden = !decisionZone.innerHTML.trim();
+        _bindDossierActions(decisionZone, dossier);
         _loadEkycSection(body, id);
     } catch (e) {
         body.innerHTML = `<div class="alert alert-error" style="margin:1rem 0;"><p>${escapeHtml(e.message || 'Chargement du dossier impossible.')}</p></div>`;
