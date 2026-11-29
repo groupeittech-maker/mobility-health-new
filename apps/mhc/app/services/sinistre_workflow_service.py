@@ -46,13 +46,6 @@ SINISTRE_WORKFLOW_TEMPLATE: List[Dict] = [
         "auto_sync": True,
     },
     {
-        "key": "ambulance_en_route",
-        "ordre": 6,
-        "titre": "Ambulance en route",
-        "description": "L'ambulance de l'hôpital prend la route pour récupérer l'assuré.",
-        "auto_sync": False,
-    },
-    {
         "key": "medecin_en_route",
         "ordre": 7,
         "titre": "Médecin référent en route",
@@ -173,6 +166,13 @@ def ensure_workflow_steps(
 
         ordered_steps.append(step)
 
+    # « ambulance_en_route » a été retirée du workflow : purge des lignes
+    # existantes pour que l'étape n'existe plus nulle part.
+    legacy = existing_steps.get("ambulance_en_route")
+    if legacy is not None:
+        db.delete(legacy)
+        modified = True
+
     ordered_steps.sort(key=lambda s: s.ordre)
     return ordered_steps, modified
 
@@ -252,7 +252,7 @@ def _compute_status(
             return StatutWorkflowSinistre.COMPLETED, sinistre.updated_at
         return StatutWorkflowSinistre.IN_PROGRESS, None
 
-    if step_key in {"ambulance_en_route", "medecin_en_route"}:
+    if step_key == "medecin_en_route":
         return StatutWorkflowSinistre.PENDING, None
 
     if step_key == "partage_donnees_medicales":

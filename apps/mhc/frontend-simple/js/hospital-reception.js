@@ -10,7 +10,6 @@ const ROWS_PER_PAGE = 6;
 let currentPageReception = 0;
 let selectedAlert = null;
 let selectedSinistre = null;
-let hospitalDoctors = [];
 let autoRefreshTimer = null;
 
 let currentHospitalId = Number(localStorage.getItem('hospital_id') || 0);
@@ -40,7 +39,6 @@ async function initHospitalReception() {
         return;
     }
 
-    await loadHospitalDoctors();
     await refreshReceptionAlerts();
     initReceptionNotificationsModule();
     startAutoRefresh();
@@ -124,6 +122,16 @@ function bindReceptionEvents() {
                 renderAlertsTable();
             });
         }
+    });
+
+    // Clic sur la page principale (hors tiroir) → referme le tiroir.
+    // Les lignes du tableau sont exclues : ce sont elles qui l'ouvrent.
+    document.addEventListener('click', function (e) {
+        const panel = document.getElementById('receptionPanel');
+        if (!panel || !panel.classList.contains('open')) return;
+        if (panel.contains(e.target)) return;
+        if (e.target.closest('#alertsCardList')) return;
+        closeAlertDetails();
     });
 }
 
@@ -214,15 +222,8 @@ function toggleGlobalState({ table, empty }) {
 }
 
 // Une alerte est « traitée » côté réception quand le patient est orienté
-// (séjour créé). L'ambulance déployée ne suffit pas : tant que l'admission
-// n'a pas eu lieu, le dossier reste dans « À traiter » avec l'action
-// d'orientation visible — c'est le travail en cours de la réception.
-function alertAmbulanceDispatched(alert) {
-    return (alert?.workflow_steps || []).some(
-        (step) => step.step_key === 'ambulance_en_route' && step.statut === 'completed'
-    );
-}
-
+// (séjour créé). Tant que l'admission n'a pas eu lieu, le dossier reste
+// dans « À traiter » — c'est le travail en cours de la réception.
 function alertHandledByReception(alert) {
     return Boolean(alert?.is_oriented);
 }
@@ -415,8 +416,6 @@ function buildAlertRow(alert) {
         stateBadge = `<span class="bo-badge validee">${alert.is_oriented ? 'Orienté' : 'Traité'}</span>`;
     } else if (handled) {
         stateBadge = '<span class="bo-badge a_valider">En attente de validation</span>';
-    } else if (alertAmbulanceDispatched(alert)) {
-        stateBadge = '<span class="bo-badge a_valider">Admission en attente</span>';
     } else {
         stateBadge = '<span class="bo-badge en_attente">À traiter</span>';
     }
@@ -433,7 +432,7 @@ function buildAlertRow(alert) {
                 <select class="action-select">
                     <option value="">⚙️ Actions</option>
                     <option data-act="preview" data-arg="${alert.id}">👁 Aperçu</option>
-                    <option data-href="${dossierUrl}">📄 Détails</option>
+                    <option data-href="${dossierUrl}">👨‍⚕️ Orienter le patient</option>
                 </select>
             </td>
         </tr>
@@ -575,8 +574,6 @@ function renderSelectedAlert() {
         openBtn.href = `hospital-alert-details.html?alert_id=${selectedAlert.id}`;
     }
 
-    renderReceptionActions();
-
     // Le dossier s'ouvre en panneau latéral (maquette) — plus de scroll.
     if (section) {
         section.hidden = false;
@@ -590,11 +587,6 @@ function resetAlertDetails() {
     if (section) {
         section.hidden = true;
         section.style.display = 'none';
-    }
-    const actions = document.getElementById('receptionActionsSection');
-    if (actions) {
-        actions.hidden = true;
-        actions.style.display = 'none';
     }
     const patientDetails = document.getElementById('patientDetails');
     if (patientDetails) {
@@ -673,147 +665,10 @@ function renderWorkflowTimeline(steps) {
         .join('');
 }
 
-function renderReceptionActions() {
-    const section = document.getElementById('receptionActionsSection');
-    if (!section || !selectedSinistre?.hospital) {
-        if (section) section.hidden = true;
-        return;
-    }
-    const sameHospital = selectedSinistre.hospital?.id === currentHospitalId;
-    if (!sameHospital) {
-        section.hidden = true;
-        return;
-    }
-    section.hidden = false;
-
-    populateDoctorsSelect();
-
-    const form = document.getElementById('orientationForm');
-    if (form && !form.dataset.bound) {
-        form.dataset.bound = '1';
-        form.addEventListener('submit', handleOrientationSubmit);
-    }
-    updateOrientationButton();
-}
-
-function updateOrientationButton() {
-    const openBtn = document.getElementById('openOrientationBtn');
-    if (!openBtn) {
-        return;
-    }
-    const status = document.getElementById('orientationStatus');
-    const stay = selectedSinistre?.hospital_stay;
-    if (stay) {
-        // Le patient est déjà orienté : l'action est verrouillée, sans quoi
-        // la réception pouvait cliquer à nouveau et se heurter au refus
-        // « Un séjour existe déjà » côté serveur.
-        openBtn.disabled = true;
-        openBtn.textContent = '👨‍⚕️ Patient orienté';
-        const doctor = stay.assigned_doctor?.full_name || stay.doctor_full_name || '';
-        const since = stay.started_at ? ` le ${formatDateTime(stay.started_at)}` : '';
-        if (status) {
-            status.textContent = `Patient orienté${doctor ? ' vers ' + doctor : ''}${since}.`;
-        }
-        openBtn.onclick = null;
-        return;
-    }
-    if (!selectedSinistre?.numero_sinistre) {
-        openBtn.disabled = true;
-        if (status) {
-            status.textContent = 'En attente de la validation médicale avant orientation.';
-        }
-        openBtn.onclick = null;
-        return;
-    }
-    openBtn.disabled = false;
-    openBtn.textContent = '👨‍⚕️ Orienter le patient';
-    if (status) {
-        status.textContent = '';
-    }
-    openBtn.onclick = () => {
-        populateDoctorsSelect();
-        document.getElementById('orientationModal')?.classList.add('open');
-    };
-}
-
-async function handleOrientationSubmit(event) {
-    event.preventDefault();
-    if (!selectedSinistre) {
-        return;
-    }
-    const doctorId = Number(document.getElementById('doctorSelect').value);
-    const notes = document.getElementById('orientationNotes').value || null;
-    const service = document.getElementById('orientationService')?.value?.trim() || null;
-    const chambre = document.getElementById('orientationChambre')?.value?.trim() || null;
-    const submitBtn = event.target.querySelector('button[type="submit"]');
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Orientation en cours...';
-    try {
-        await apiCall(`/hospital-sinistres/sinistres/${selectedSinistre.id}/stays`, {
-            method: 'POST',
-            body: JSON.stringify({
-                doctor_id: doctorId,
-                orientation_notes: notes,
-                service_concerne: service,
-                chambre,
-            }),
-        });
-        showAlert('Patient orienté vers le médecin sélectionné.', 'success');
-        document.getElementById('orientationModal')?.classList.remove('open');
-        document.getElementById('orientationNotes').value = '';
-        if (document.getElementById('orientationService')) document.getElementById('orientationService').value = '';
-        if (document.getElementById('orientationChambre')) document.getElementById('orientationChambre').value = '';
-        await refreshReceptionAlerts();
-        // Le dossier vient d'être traité par la réception : il rejoint
-        // l'onglet « En attente de validation » tant que le médecin référent
-        // n'a pas confirmé, puis « Dossiers orientés ».
-        setReceptionTab('pending_validation');
-        updateReceptionStats();
-        resetAlertDetails();
-    } catch (error) {
-        showAlert(error.message || 'Impossible de créer le séjour.', 'error');
-    } finally {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Orienter le patient';
-    }
-}
-
-async function loadHospitalDoctors() {
-    if (!currentHospitalId) {
-        hospitalDoctors = [];
-        return;
-    }
-    try {
-        const doctors = await apiCall(`/hospital-sinistres/hospitals/${currentHospitalId}/doctors`);
-        hospitalDoctors = Array.isArray(doctors) ? doctors : [];
-    } catch (error) {
-        console.error('Impossible de charger les médecins:', error);
-        hospitalDoctors = [];
-    }
-}
-
-function populateDoctorsSelect() {
-    const select = document.getElementById('doctorSelect');
-    if (!select) {
-        return;
-    }
-    select.innerHTML = hospitalDoctors.length
-        ? hospitalDoctors
-            .map(doc => `<option value="${doc.id}">${escapeHtml(doc.full_name || doc.email || doc.username)}</option>`)
-            .join('')
-        : '<option value="">Aucun médecin disponible</option>';
-    select.disabled = !hospitalDoctors.length;
-}
-
 function updateReceptionStats() {
     const assigned = document.getElementById('assignedAlertsCount');
     if (assigned) {
         assigned.textContent = assignedAlerts.length.toString();
-    }
-    const ambulance = document.getElementById('ambulanceCount');
-    if (ambulance) {
-        const dispatched = assignedAlerts.filter(alertAmbulanceDispatched).length;
-        ambulance.textContent = dispatched.toString();
     }
     const orientation = document.getElementById('orientationCount');
     if (orientation) {

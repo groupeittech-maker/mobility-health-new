@@ -189,7 +189,7 @@ class NotifyHospitalRequest(BaseModel):
 
 
 class ActionRequest(BaseModel):
-    action: str  # 'ambulance' | 'prise_en_charge' | 'hotel'
+    action: str  # 'prise_en_charge' | 'hotel' | 'refuser'
     notes: Optional[str] = None
 
 
@@ -446,20 +446,11 @@ async def prevenir_hopital(alerte_id: int, payload: NotifyHospitalRequest, db: S
 
 @router.post("/{alerte_id}/action")
 async def execute_action(alerte_id: int, payload: ActionRequest, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
-    """Actions du bandeau : ambulance, prise en charge directe (BPCU), hôtel."""
+    """Actions du bandeau : prise en charge directe (BPCU), hôtel, refus."""
     alerte = _require_alerte(db, alerte_id, current_user, LEVEL_EDITION)
     sinistre = _get_sinistre(db, alerte_id)
 
-    if payload.action == "ambulance":
-        if not sinistre:
-            raise HTTPException(status_code=400, detail="Orientez d'abord l'alerte vers un établissement")
-        from app.services.sinistre_workflow_service import update_workflow_step
-        update_workflow_step(db, sinistre, alerte, "ambulance_en_route", "in_progress",
-                             actor_id=current_user.id, notes=payload.notes)
-        _log_event(db, alerte_id, "ambulance", "Envoi d'ambulance demandé", current_user)
-        label = "Ambulance en route"
-
-    elif payload.action == "prise_en_charge":
+    if payload.action == "prise_en_charge":
         # Habilitation métier dédiée : la prise en charge est réservée au pôle
         # médical (médecin-conseil, agent médical) — pas aux opérateurs SOS ni
         # à l'agent sinistre, même s'ils éditent les alertes.

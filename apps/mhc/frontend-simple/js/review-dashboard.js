@@ -241,11 +241,6 @@ const MEDICAL_NOTIFICATION_TYPES = {
         icon: '🚨',
         defaultMessage: 'Une alerte SOS vient d’être déclenchée pour un assuré.',
     },
-    ambulance_dispatched: {
-        label: 'Ambulance envoyée',
-        icon: '🚑',
-        defaultMessage: 'L’ambulance d’un hôpital partenaire est en route.',
-    },
     medical_report_submitted: {
         label: 'Rapport médical reçu',
         icon: '📄',
@@ -260,7 +255,6 @@ const MEDICAL_NOTIFICATION_TYPES = {
 
 const MEDICAL_NOTIFICATION_ORDER = [
     'sos_alert',
-    'ambulance_dispatched',
     'medical_report_submitted',
     'invoice_medical_review',
 ];
@@ -726,7 +720,6 @@ function getPriorityLabel(priority) {
 function getNotificationBorderColorClass(type) {
     const colorMap = {
         'sos_alert': 'notification-border--alert',
-        'ambulance_dispatched': 'notification-border--ambulance',
         'medical_report_submitted': 'notification-border--report',
         'invoice_medical_review': 'notification-border--invoice'
     };
@@ -4044,7 +4037,6 @@ function getLastActionTimestamp(alert) {
     // Actions importantes à considérer pour le tri
     const actionSteps = [
         'verification_urgence',      // Alerte avérée/non avérée
-        'ambulance_en_route',        // Ambulance envoyée
         'validation_et_numero_sinistre', // Orientation médecin
         'facture_emise',             // Facture envoyée
         'validation_facture_medicale',   // Facture validée médicalement
@@ -4154,9 +4146,6 @@ function getActionStatusLabel(alert) {
     }
     if (stepsMap.get('validation_et_numero_sinistre')?.statut === 'completed') {
         return 'Orientation médecin';
-    }
-    if (stepsMap.get('ambulance_en_route')?.statut === 'completed') {
-        return 'Ambulance envoyée';
     }
     if (stepsMap.get('verification_urgence')?.statut === 'completed') {
         return 'Alerte avérée';

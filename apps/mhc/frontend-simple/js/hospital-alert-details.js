@@ -1246,6 +1246,11 @@ async function renderReceptionActions() {
         `;
         return;
     }
+    // Dossier annulé ou clôturé : l'orientation n'a plus lieu d'être.
+    if (['annule', 'resolu'].includes(currentSinistre?.statut || '') || INACTIVE_ALERT_STATUSES.has(currentAlerte?.statut || '')) {
+        section.hidden = true;
+        return;
+    }
     if (!currentSinistre?.numero_sinistre) {
         formContainer.innerHTML = '<p class="muted">Attente de validation médicale avant orientation.</p>';
         return;

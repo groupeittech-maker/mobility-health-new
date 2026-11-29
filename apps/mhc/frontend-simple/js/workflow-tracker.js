@@ -28,6 +28,15 @@
     };
 
     const CONDITIONAL_STEP = 'suspension_si_fausse';
+    /** Étapes retirées du workflow — jamais affichées ni comptées. */
+    const REMOVED_STEPS = new Set(['ambulance_en_route']);
+    /**
+     * Seules ces annulations reflètent un sinistre annulé : le rejet de la
+     * vérification bascule le dossier en « annule » (branche fausse alerte).
+     * Les autres étapes annulées (facture rejetée, étape retirée…) sont des
+     * événements de parcours, pas une suspension du dossier.
+     */
+    const CANCELLATION_STEPS = new Set(['verification_urgence', 'validation_et_numero_sinistre']);
 
     /** Type de document de prise en charge → étape qui le produit. */
     const DOC_TYPE_TO_STEP = {
@@ -63,12 +72,12 @@
 
     /**
      * Étape « courante » = la plus avancée en cours ; sinon la première en attente
-     * après la dernière terminée. Les étapes manuelles figées (ambulance, médecin
+     * après la dernière terminée. Les étapes manuelles figées (médecin
      * en route) alors qu'une étape plus tardive est terminée sont marquées
      * « non confirmée » plutôt que de bloquer la lecture.
      */
     function computePosition(steps) {
-        const main = steps.filter((s) => s.step_key !== CONDITIONAL_STEP);
+        const main = steps.filter((s) => s.step_key !== CONDITIONAL_STEP && !REMOVED_STEPS.has(s.step_key));
         const maxCompleted = Math.max(0, ...main.filter((s) => s.statut === 'completed').map((s) => s.ordre));
         // Les étapes manuelles restées « en cours » alors que des étapes plus tardives
         // sont terminées ne représentent pas la position réelle : on les ignore.
@@ -80,7 +89,9 @@
             current = main.find((s) => s.statut !== 'completed' && s.statut !== 'cancelled') || null;
         }
         const allDone = main.every((s) => s.statut === 'completed' || s.statut === 'cancelled');
-        const cancelled = main.some((s) => s.statut === 'cancelled');
+        const cancelled =
+            main.some((s) => s.statut === 'cancelled' && CANCELLATION_STEPS.has(s.step_key)) ||
+            steps.some((s) => s.step_key === CONDITIONAL_STEP && s.statut === 'completed');
         const doneCount = main.filter((s) => s.statut === 'completed').length;
         return { current, allDone, cancelled, doneCount, total: main.length, maxCompleted };
     }
@@ -102,7 +113,9 @@
 
     function render(container, options = {}) {
         if (!container) return;
-        const steps = [...(options.steps || [])].sort((a, b) => a.ordre - b.ordre);
+        const steps = [...(options.steps || [])]
+            .filter((s) => !REMOVED_STEPS.has(s.step_key))
+            .sort((a, b) => a.ordre - b.ordre);
         if (!steps.length) {
             container.innerHTML = '<p class="muted">Aucune étape disponible.</p>';
             return;

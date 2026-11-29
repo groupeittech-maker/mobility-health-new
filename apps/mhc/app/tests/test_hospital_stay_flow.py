@@ -260,7 +260,7 @@ class TestWorkflowFrise:
 
 
 class TestHospitalStayFlow:
-    def test_reception_can_dispatch_and_create_stay(
+    def test_reception_can_create_stay(
         self,
         client,
         db,
@@ -270,16 +270,6 @@ class TestHospitalStayFlow:
         hospital_doctor,
     ):
         _, sinistre = _create_sinistre(db, test_user, test_hospital)
-
-        dispatch = client.post(
-            f"/api/v1/hospital-sinistres/sinistres/{sinistre.id}/dispatch-ambulance",
-            json={"notes": "Test envoi ambulance"},
-            headers=reception_headers,
-        )
-        assert dispatch.status_code == status.HTTP_200_OK
-        dispatch_data = dispatch.json()
-        assert dispatch_data["step_key"] == "ambulance_en_route"
-        assert dispatch_data["statut"] in {"in_progress", "completed"}
 
         stay_response = client.post(
             f"/api/v1/hospital-sinistres/sinistres/{sinistre.id}/stays",

@@ -22,8 +22,7 @@ from app.core.constants import (
 from app.core.database import get_db
 from app.core.enums import Role, StatutWorkflowSinistre
 from app.core.http_headers import content_disposition
-from app.core.permissions import has_permission, LEVEL_EDITION, F_ALERTE_SOS, F_FACTURATION_MEDICALE
-from pydantic import BaseModel
+from app.core.permissions import has_permission, LEVEL_EDITION, F_FACTURATION_MEDICALE
 from app.models.alerte import Alerte
 from app.models.hospital import Hospital
 from app.models.hospital_stay import HospitalStay
@@ -44,7 +43,7 @@ from app.schemas.hospital_stay import (
     HospitalStayValidationRequest,
     HospitalStayInvoiceRequest,
 )
-from app.schemas.sinistre import SinistreResponse, SinistreWorkflowStepResponse
+from app.schemas.sinistre import SinistreResponse
 from app.services.sinistre_workflow_service import update_workflow_step
 from app.schemas.sinistre_attachment import SinistreAttachmentInfo
 from app.services.sinistre_attachment_service import attachment_to_info, get_certificat_deces_attachment
@@ -57,11 +56,6 @@ from app.services.sinistre_attachment_storage import (
 )
 
 router = APIRouter()
-
-
-class DispatchAmbulanceRequest(BaseModel):
-    statut: StatutWorkflowSinistre = StatutWorkflowSinistre.COMPLETED
-    notes: Optional[str] = None
 
 
 def _get_sinistre_or_404(db: Session, sinistre_id: int) -> Sinistre:
@@ -468,44 +462,6 @@ async def get_sinistre_summary(
             detail=detail,
         )
     return sinistre
-
-
-@router.post(
-    "/sinistres/{sinistre_id}/dispatch-ambulance",
-    response_model=SinistreWorkflowStepResponse,
-    status_code=status.HTTP_200_OK,
-)
-async def dispatch_ambulance(
-    sinistre_id: int,
-    request: DispatchAmbulanceRequest,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    sinistre = _get_sinistre_or_404(db, sinistre_id)
-    if not sinistre.hospital_id:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Aucun hôpital n'est associé à ce sinistre")
-
-    _require_hospital_actor(
-        current_user,
-        sinistre,
-        {Role.HOSPITAL_ADMIN, Role.AGENT_RECEPTION_HOPITAL},
-    )
-    if not has_permission(_role_value(current_user), F_ALERTE_SOS, LEVEL_EDITION):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Permission alerte_sos (édition) requise")
-
-    alerte = db.query(Alerte).filter(Alerte.id == sinistre.alerte_id).first()
-    step = update_workflow_step(
-        db,
-        sinistre,
-        alerte,
-        "ambulance_en_route",
-        request.statut,
-        actor_id=current_user.id,
-        notes=request.notes,
-    )
-    db.commit()
-    db.refresh(step)
-    return SinistreWorkflowStepResponse.model_validate(step)
 
 
 @router.post(
