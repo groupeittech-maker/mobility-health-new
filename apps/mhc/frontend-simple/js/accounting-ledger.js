@@ -151,24 +151,9 @@ async function enrichTransactionsWithCourtiers(transactions) {
             }
         }
 
-        if (
-            !strictCourtierScope &&
-            !hasCourtierId &&
-            (!next.courtier_nom || String(next.courtier_nom).trim() === '') &&
-            next.assureur_id
-        ) {
-            const courtier = await getFirstCourtierForAssureur(next.assureur_id);
-            if (courtier) {
-                next.courtier_id = courtier.id || null;
-                next.courtier_nom = courtier.nom || next.courtier_nom;
-                if (
-                    (next.commission_courtier_pct === null || next.commission_courtier_pct === undefined) &&
-                    courtier.commission_pct !== undefined
-                ) {
-                    next.commission_courtier_pct = courtier.commission_pct;
-                }
-            }
-        }
+        // Ne JAMAIS inventer un courtier : si la souscription n'est pas rattachée
+        // à un courtier (canal assureur direct), la colonne reste « — ».
+        // Afficher le premier courtier de l'assureur serait une information fausse.
 
         // Garde-fou UI: un comptable courtier ne doit afficher que les lignes
         // réellement rattachées à un courtier (courtier_id explicite).
