@@ -85,7 +85,7 @@ function setListPlaceholder(message) {
     if (!list) {
         return;
     }
-    list.innerHTML = `<tr><td colspan="14" class="muted" style="text-align:center;padding:1rem;">${escapeHtml(message)}</td></tr>`;
+    list.innerHTML = `<tr><td colspan="11" class="muted" style="text-align:center;padding:1rem;">${escapeHtml(message)}</td></tr>`;
     if (typeof paginateList === 'function') {
         paginateList(TRANSACTIONS_LIST_ID);
     }
@@ -244,34 +244,42 @@ function updateStats() {
     setText('paidTransactions', formatIntegerGrouped(paidCount));
 }
 
+function shareCell(amount, entityName, entityDetail) {
+    // Montant en principal, bénéficiaire en dessous en petit — une seule
+    // colonne par poste au lieu de deux (tableau plus lisible).
+    const amountHtml = `<strong>${formatShareAmount(amount)}</strong>`;
+    const detail = entityDetail ? ` (${escapeHtml(entityDetail)})` : '';
+    const entityHtml = entityName
+        ? `<br><small class="muted">${escapeHtml(entityName)}${detail}</small>`
+        : '';
+    return `<td class="num share-cell">${amountHtml}${entityHtml}</td>`;
+}
+
 function buildTransactionRow(item, showActions) {
     const statusBadge = renderStatusBadge(item.statut_transaction, item.status_code);
-    const courtier = escapeHtml(item.courtier_nom || '—') +
-        (item.commission_courtier_pct != null
-            ? ` <span class="muted">(${escapeHtml(String(item.commission_courtier_pct))}%)</span>`
-            : '');
     const actionCell = showActions
         ? `<span class="accounting-tx-card__action-pill" title="Action">${escapeHtml(formatAction(item.action))}</span>`
         : '—';
+
+    const courtierDetail = item.commission_courtier_pct != null
+        ? `${item.commission_courtier_pct} %`
+        : '';
 
     return `
         <tr>
             <td><strong>${escapeHtml(item.numero_souscription || '—')}</strong></td>
             <td>${escapeHtml(item.assure || '—')}</td>
-            <td>${escapeHtml(item.assureur_nom || '—')}</td>
-            <td>${courtier}</td>
             <td class="muted">${escapeHtml(item.reference_transaction || '—')}</td>
-            <td class="num">${formatAmount(item.montant_total)}</td>
+            ${shareCell(item.montant_assureur, item.assureur_nom)}
+            ${shareCell(item.montant_courtier, item.courtier_nom, courtierDetail)}
             <td class="num">${formatShareAmount(item.montant_assure)}</td>
-            <td class="num">${formatAmount(item.montant_assureur)}</td>
-            <td class="num">${formatShareAmount(item.montant_courtier)}</td>
-            <td class="num">${formatShareAmount(item.montant_reassureur)}${item.reassureur_nom ? ` <span class="muted">(${escapeHtml(item.reassureur_nom)})</span>` : ''}</td>
-            <td class="num">${formatAmount(item.montant_mh)}</td>
+            ${shareCell(item.montant_reassureur, item.reassureur_nom)}
+            <td class="num"><strong>${formatAmount(item.montant_mh)}</strong></td>
+            <td class="num"><strong>${formatAmount(item.montant_total)}</strong></td>
             <td>${statusBadge}</td>
             <td>${actionCell}</td>
         </tr>`;
 }
-
 function renderTransactions() {
     const list = document.getElementById(TRANSACTIONS_LIST_ID);
     if (!list) {

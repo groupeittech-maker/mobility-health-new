@@ -87,27 +87,24 @@
                             <tr>
                                 <th>N° souscription</th>
                                 <th>Assuré</th>
-                                <th>Assureur</th>
-                                <th>Courtier</th>
                                 <th>Référence</th>
-                                <th class="num">Total encaissé</th>
-                                <th class="num">Reversé assuré</th>
                                 <th class="num">Part assureur</th>
                                 <th class="num">Commission courtier</th>
+                                <th class="num">Reversé assuré</th>
                                 <th class="num">Part réassureur</th>
                                 <th class="num">Commission MHC</th>
+                                <th class="num">Total encaissé</th>
                                 <th>Statut</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
                         <tbody id="transactionsCardList">
-                            <tr><td colspan="13" class="muted">Chargement des transactions…</td></tr>
+                            <tr><td colspan="11" class="muted">Chargement des transactions…</td></tr>
                         </tbody>
                     </table>
                 </div>
                 <p class="table-note muted">
-                    * Pour les paiements de souscription : la colonne <strong>Part assureur</strong> reprend la <strong>prime d’assurance</strong> enregistrée sur la souscription ; la <strong>Commission MHC</strong> reprend les <strong>frais de services</strong>. Le montant total encaissé est la somme des deux.
-                    En cas de dossier remboursé (refus), 90&nbsp;% est reversé à l’assuré et 10&nbsp;% reste acquis à Mobility Health Care.
+                    * <strong>Part assureur</strong> = participation de l'assureur sur la prime nette ; <strong>Commission courtier</strong> = pourcentage paramétré du courtier sur la prime nette (uniquement si la vente est passée par un courtier) ; <strong>Part réassureur</strong> = cession au réassureur ; <strong>Commission MHC</strong> = reliquat de la prime nette + frais de services. La somme des parts est toujours égale au total encaissé.
                 </p>
             </div>
         </section>
@@ -347,7 +344,7 @@
     <script src="js/currency.js?v=2"></script>
     <script src="js/table-pagination.js?v=2"></script>
     <script src="js/table-top-scrollbar.js?v=3"></script>
-    <script src="js/accounting-ledger.js?v=7"></script>
+    <script src="js/accounting-ledger.js?v=8"></script>
     <script src="js/mh-invoices.js?v=12"></script>
     <script src="js/accounting-portal.js?v=3"></script>
     <script src="js/accounting-recap.js?v=20261128-2"></script>
