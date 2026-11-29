@@ -68,3 +68,9 @@ Voir `docs/CLOUD_AGENT_SETUP.md` pour la configuration dashboard.
 - Durée max voyage : `MAX_TRIP_DAYS = 92` (`app/core/constants.py`).
 - Tests ciblés rapides : `pytest app/tests/test_avenants.py app/tests/test_subscription_decision.py app/tests/test_subscription_cleanup.py -q --no-cov`
   (`--no-cov` évite l'échec `fail-under=90` sur un sous-ensemble).
+
+## Déploiement frontend production (srv1324425)
+
+Le frontend public est servi par nginx depuis **/var/www/mobility-health/frontend-simple** (host).
+Il existe une seconde copie dans le conteneur API via le bind mount /var/www/Mobility_Health/Mobility_Health — les deux doivent être synchronisées lors d'une mise à jour de fichiers statiques.
+Vérification post-déploiement : curl -s https://srv1324425.hstgr.cloud/<page> | grep <marqueur>.
