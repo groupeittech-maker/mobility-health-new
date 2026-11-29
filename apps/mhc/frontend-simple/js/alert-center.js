@@ -338,6 +338,16 @@
         document.getElementById('detailPanel').classList.remove('open');
     };
 
+    // Clic sur la page principale (hors tiroir) → referme le tiroir.
+    // Les lignes du tableau sont exclues : ce sont elles qui l'ouvrent.
+    document.addEventListener('click', function (e) {
+        const panel = document.getElementById('detailPanel');
+        if (!panel || !panel.classList.contains('open')) return;
+        if (panel.contains(e.target)) return;
+        if (e.target.closest('#alertRows')) return;
+        window.closePanel();
+    });
+
     window.verifyAlert = async function (sinistreId, approve, alerteId) {
         const notes = await askDecision(approve
             ? {
