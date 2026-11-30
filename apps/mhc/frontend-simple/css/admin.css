@@ -2328,138 +2328,67 @@ footer {
 
 
 
-/* Styles spécifiques pour le tableau de comptabilité (accounting-ledger) */
+/* Styles spécifiques pour le tableau de comptabilité (accounting-ledger) — 11 colonnes */
 
 #ledgerWrapper .data-table th:nth-child(1),
-
 #ledgerWrapper .data-table td:nth-child(1) {
-
-    min-width: 200px;
-
-    max-width: 250px;
-
+    min-width: 180px;
+    max-width: 230px;
     white-space: normal;
-
 }
-
-
 
 #ledgerWrapper .data-table th:nth-child(2),
-
 #ledgerWrapper .data-table td:nth-child(2) {
-
-    min-width: 150px;
-
-    max-width: 200px;
-
+    min-width: 130px;
+    max-width: 190px;
     white-space: normal;
-
 }
-
-
 
 #ledgerWrapper .data-table th:nth-child(3),
-
 #ledgerWrapper .data-table td:nth-child(3) {
-
-    min-width: 140px;
-
-    max-width: 180px;
-
+    min-width: 130px;
+    max-width: 170px;
     white-space: normal;
-
 }
-
-
 
 #ledgerWrapper .data-table th:nth-child(4),
-
-#ledgerWrapper .data-table td:nth-child(4) {
-
-    min-width: 180px;
-
-    max-width: 220px;
-
-    white-space: normal;
-
-}
-
-
-
+#ledgerWrapper .data-table td:nth-child(4),
 #ledgerWrapper .data-table th:nth-child(5),
-
-#ledgerWrapper .data-table td:nth-child(5) {
-
-    min-width: 180px;
-
-    max-width: 220px;
-
-    white-space: normal;
-
-}
-
-
-
+#ledgerWrapper .data-table td:nth-child(5),
 #ledgerWrapper .data-table th:nth-child(6),
-
-#ledgerWrapper .data-table td:nth-child(6) {
-
-    min-width: 180px;
-
-    max-width: 220px;
-
-    white-space: normal;
-
-}
-
-
-
+#ledgerWrapper .data-table td:nth-child(6),
 #ledgerWrapper .data-table th:nth-child(7),
-
-#ledgerWrapper .data-table td:nth-child(7) {
-
-    min-width: 180px;
-
-    max-width: 220px;
-
-    white-space: normal;
-
-    text-align: center;
-
-    padding: 1rem 0.75rem;
-
-    vertical-align: middle;
-
-}
-
-
-
-/* Améliorer l'affichage des badges de statut dans les cellules */
-
-#ledgerWrapper .data-table td:nth-child(7) .status-badge {
-
-    margin: 0 auto;
-
-    display: inline-block;
-
-    max-width: 100%;
-
-}
-
-
-
+#ledgerWrapper .data-table td:nth-child(7),
 #ledgerWrapper .data-table th:nth-child(8),
-
-#ledgerWrapper .data-table td:nth-child(8) {
-
-    min-width: 120px;
-
-    max-width: 150px;
-
+#ledgerWrapper .data-table td:nth-child(8),
+#ledgerWrapper .data-table th:nth-child(9),
+#ledgerWrapper .data-table td:nth-child(9) {
+    min-width: 110px;
+    max-width: 160px;
     white-space: normal;
+}
 
+#ledgerWrapper .data-table td:nth-child(10) {
+    min-width: 140px;
+    max-width: 170px;
+    white-space: normal;
     text-align: center;
+    padding: 0.6rem 0.5rem;
+    vertical-align: middle;
+}
 
+#ledgerWrapper .data-table td:nth-child(10) .status-badge {
+    margin: 0 auto;
+    display: inline-block;
+    max-width: 100%;
+}
+
+#ledgerWrapper .data-table th:nth-child(11),
+#ledgerWrapper .data-table td:nth-child(11) {
+    min-width: 120px;
+    max-width: 150px;
+    white-space: normal;
+    text-align: center;
 }
 
 

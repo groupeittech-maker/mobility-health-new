@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portail comptable assureur - Mobility Health Care</title>
     <link rel="stylesheet" href="css/style.css?v=20261028">
-    <link rel="stylesheet" href="css/admin.css?v=11">
+    <link rel="stylesheet" href="css/admin.css?v=12">
     <link rel="stylesheet" href="css/backoffice.css?v=26">
 </head>
 <body class="protected" data-backoffice>
@@ -84,11 +84,28 @@
             </div>
 
             <div id="ledgerWrapper">
-                <ul id="transactionsCardList" class="accounting-tx-card-list" aria-label="Transactions">
-                    <li class="accounting-tx-card--placeholder">
-                        <p class="muted">Chargement des transactions…</p>
-                    </li>
-                </ul>
+                <div class="table-wrapper" style="overflow-x:auto;">
+                    <table class="data-table finance-table" aria-label="Transactions">
+                        <thead>
+                            <tr>
+                                <th>N° souscription</th>
+                                <th>Assuré</th>
+                                <th>Référence</th>
+                                <th class="num">Part assureur</th>
+                                <th class="num">Commission courtier</th>
+                                <th class="num">Reversé assuré</th>
+                                <th class="num">Part réassureur</th>
+                                <th class="num">Commission MHC</th>
+                                <th class="num">Total encaissé</th>
+                                <th>Statut</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsCardList">
+                            <tr><td colspan="11" class="muted">Chargement des transactions…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
                 <p class="table-note muted">
                     Les montants sont filtrés sur l’assureur auquel votre compte est rattaché. La part assureur correspond à la prime d’assurance et la ligne Mobility Health Care aux frais de services (détail enregistré sur chaque souscription).
                 </p>
