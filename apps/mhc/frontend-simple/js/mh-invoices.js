@@ -1,22 +1,6 @@
 const MH_ALLOWED_ROLES =
     window.MH_ALLOWED_ROLES_OVERRIDE || ['agent_comptable_mh', 'finance_manager', 'admin'];
 const MH_ACTION_ROLES = ['agent_comptable_mh', 'finance_manager', 'admin'];
-const MH_HISTORY_ACTIONS = {
-    invoice_created: 'Facture créée',
-    medical_validation_approved: 'Validation médecin-conseil',
-    medical_validation_rejected: 'Refus médecin-conseil',
-    sinistre_validation_approved: 'Validation affaires médicales',
-    sinistre_validation_rejected: 'Refus affaires médicales',
-    affaires_medicales_validation_approved: 'Validation affaires médicales',
-    affaires_medicales_validation_rejected: 'Refus affaires médicales',
-    compta_validation_approved: 'Validation comptable',
-    compta_validation_rejected: 'Rejet comptable',
-    invoice_paid: 'Facture payée',
-    invoice_blocked: 'Facture bloquée',
-    invoice_unblocked: 'Facture débloquée',
-    reassureur_agrement_approved: 'Agrément réassureur accordé',
-    reassureur_agrement_rejected: 'Agrément réassureur refusé',
-};
 
 let mhInvoices = [];
 let mhFilteredInvoices = [];
@@ -243,10 +227,6 @@ function renderMhInvoiceDetail() {
                 ${renderMhTimelineItem('Paiement', invoice.statut === 'paid' ? 'paid' : (invoice.statut === 'validated' ? 'pending' : null))}
             </div>
         </div>
-        <div class="history-block">
-            <h4>Historique des actions</h4>
-            <div id="mhHistory" class="history-list"></div>
-        </div>
         <div class="detail-grid">
             <div>
                 <strong>Hôpital</strong>
@@ -316,7 +296,6 @@ function renderMhInvoiceDetail() {
         agrementBtn.onclick = () => handleMhAgrement();
     }
 
-    loadInvoiceHistory(invoice.id, 'mhHistory', MH_HISTORY_ACTIONS);
     loadMhInvoiceItems(invoice.id);
 }
 
@@ -456,46 +435,6 @@ async function handleMhAgrement() {
     } catch (error) {
         showAlert(error.message || 'Impossible d’enregistrer l’agrément.', 'error');
     }
-}
-
-async function loadInvoiceHistory(invoiceId, containerId, actionLabels) {
-    const container = document.getElementById(containerId);
-    if (!container) {
-        return;
-    }
-    container.innerHTML = '<p class="muted">Chargement de l’historique...</p>';
-    try {
-        const history = await apiCall(`/invoices/${invoiceId}/history`);
-        if (!history.length) {
-            container.innerHTML = '<p class="muted">Aucun événement enregistré.</p>';
-            return;
-        }
-        container.innerHTML = `
-            <ul class="history-list">
-                ${history.map((entry) => renderMhHistoryItem(entry, actionLabels)).join('')}
-            </ul>
-        `;
-    } catch (error) {
-        console.error('Erreur historique facture (compta):', error);
-        container.innerHTML = '<p class="muted">Impossible de charger l’historique.</p>';
-    }
-}
-
-function renderMhHistoryItem(entry, actionLabels) {
-    const label = actionLabels[entry.action] || entry.action;
-    const actor = entry.actor_name ? `par ${escapeHtml(entry.actor_name)}` : '';
-    const statusLabel = entry.new_status ? getInvoiceStatusLabel(entry.new_status) : '';
-    const pillCls = entry.new_status === 'paid' || entry.new_status === 'validated' ? ' pill-success' : (entry.new_status === 'rejected' ? ' pill-danger' : '');
-    const notes = entry.notes ? `<div class="history-note">${escapeHtml(entry.notes)}</div>` : '';
-    return `
-        <li class="history-item">
-            <span class="history-date">${formatDateTime(entry.created_at)}</span>
-            <strong class="history-action">${escapeHtml(label)}</strong>
-            ${statusLabel ? `<span class="pill${pillCls}">${escapeHtml(statusLabel)}</span>` : ''}
-            <span class="history-actor muted">${actor}</span>
-            ${notes}
-        </li>
-    `;
 }
 
 function getInvoiceStatusLabel(status) {

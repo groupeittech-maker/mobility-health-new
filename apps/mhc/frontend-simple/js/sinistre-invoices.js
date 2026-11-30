@@ -1,21 +1,5 @@
 const SINISTRE_ALLOWED_ROLES = ['sos_operator', 'agent_sinistre_mh', 'agent_medical_mhc', 'superviseur_affaires_medicales', 'agent_conformite_medical', 'admin'];
 const SINISTRE_ACTION_ROLES = ['agent_medical_mhc', 'superviseur_affaires_medicales', 'agent_conformite_medical', 'admin'];
-const HISTORY_ACTION_LABELS = {
-    invoice_created: 'Facture créée',
-    medical_validation_approved: 'Validation médecin-conseil',
-    medical_validation_rejected: 'Refus médecin-conseil',
-    sinistre_validation_approved: 'Validation affaires médicales',
-    sinistre_validation_rejected: 'Refus affaires médicales',
-    affaires_medicales_validation_approved: 'Validation affaires médicales',
-    affaires_medicales_validation_rejected: 'Refus affaires médicales',
-    compta_validation_approved: 'Validation comptable',
-    compta_validation_rejected: 'Rejet comptable',
-    invoice_paid: 'Facture payée',
-    invoice_blocked: 'Facture bloquée',
-    invoice_unblocked: 'Facture débloquée',
-    reassureur_agrement_approved: 'Agrément réassureur accordé',
-    reassureur_agrement_rejected: 'Agrément réassureur refusé',
-};
 
 let invoices = [];
 let filteredInvoices = [];
@@ -270,10 +254,6 @@ function renderInvoiceDetail() {
                 ${renderTimelineItem('Comptabilité', comptaTimelineState(invoice))}
             </div>
         </div>
-        <div class="history-block">
-            <h4>Historique des actions</h4>
-            <div id="sinistreHistory" class="history-list"></div>
-        </div>
         <div class="invoice-content-block">
             <h4>Contenu de la facture</h4>
             <div id="invoiceItemsContainer"><p class="muted">Chargement du détail...</p></div>
@@ -298,7 +278,6 @@ function renderInvoiceDetail() {
     const rejectBtn = document.getElementById('sinistreRejectBtn');
     if (approveBtn) approveBtn.onclick = () => handleSinistreInvoiceDecision(true);
     if (rejectBtn) rejectBtn.onclick = () => handleSinistreInvoiceDecision(false);
-    loadInvoiceHistory(invoice.id, 'sinistreHistory');
     loadInvoiceItems(invoice.id);
 }
 
@@ -436,46 +415,6 @@ async function handleSinistreInvoiceDecision(approve) {
         if (approveBtn) approveBtn.disabled = false;
         if (rejectBtn) rejectBtn.disabled = false;
     }
-}
-
-async function loadInvoiceHistory(invoiceId, containerId) {
-    const container = document.getElementById(containerId);
-    if (!container) {
-        return;
-    }
-    container.innerHTML = '<p class="muted">Chargement de l’historique...</p>';
-    try {
-        const history = await apiCall(`/invoices/${invoiceId}/history`);
-        if (!history.length) {
-            container.innerHTML = '<p class="muted">Aucun événement enregistré.</p>';
-            return;
-        }
-        container.innerHTML = `
-            <ul class="history-list">
-                ${history.map(renderHistoryItem).join('')}
-            </ul>
-        `;
-    } catch (error) {
-        console.error('Erreur historique facture:', error);
-        container.innerHTML = '<p class="muted">Impossible de charger l’historique.</p>';
-    }
-}
-
-function renderHistoryItem(entry) {
-    const label = HISTORY_ACTION_LABELS[entry.action] || entry.action;
-    const actor = entry.actor_name ? `par ${escapeHtml(entry.actor_name)}` : '';
-    const statusLabel = entry.new_status ? getInvoiceStatusLabel(entry.new_status) : '';
-    const pillCls = entry.new_status === 'paid' || entry.new_status === 'validated' ? ' pill-success' : (entry.new_status === 'rejected' ? ' pill-danger' : '');
-    const notes = entry.notes ? `<div class="history-note">${escapeHtml(entry.notes)}</div>` : '';
-    return `
-        <li class="history-item">
-            <span class="history-date">${formatDateTime(entry.created_at)}</span>
-            <strong class="history-action">${escapeHtml(label)}</strong>
-            ${statusLabel ? `<span class="pill${pillCls}">${escapeHtml(statusLabel)}</span>` : ''}
-            <span class="history-actor muted">${actor}</span>
-            ${notes}
-        </li>
-    `;
 }
 
 function getInvoiceStatusLabel(status) {
