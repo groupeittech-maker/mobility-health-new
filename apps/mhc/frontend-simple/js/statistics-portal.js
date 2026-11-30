@@ -224,7 +224,6 @@
         renderCard('#financeCards', 'Prime nette', formatMoney(s.total_prime));
         renderCard('#financeCards', 'Encaissé', formatMoney(s.total_collected));
         renderCard('#financeCards', 'Chargement', formatMoney(s.chargement_total));
-        renderCard('#financeCards', 'Frais eKYC estimés', formatMoney(s.ekyc_fees_estimate));
         renderTableBody('#financeByAssureur', data.finance.by_assureur, [
             { render: (r) => r.name },
             { num: true, render: (r) => formatNumber(r.count) },

@@ -20,7 +20,6 @@ from app.models.produit_assurance import ProduitAssurance
 from app.models.courtier import Courtier
 from app.models.assureur import Assureur
 from app.core.enums import CleRepartition, StatutPaiement
-from app.core.tarification_defaults import EKYC_FEE_PER_DOSSIER
 from app.services.parametre_pays_service import get_reassureur
 
 logger = logging.getLogger(__name__)
@@ -37,8 +36,7 @@ class LedgerRepartition:
     courtier_pct: Optional[Decimal] = None
     reassureur: Decimal = Decimal("0.00")  # Part réassureur (SCGRÉ ou autre, par pays)
     reassureur_nom: Optional[str] = None
-    mhc: Decimal = Decimal("0.00")  # Part MHC nette (reliquat PN + chargements - eKYC)
-    ekyc: Decimal = Decimal("0.00")  # Part partenaire eKYC (350 FCFA/dossier)
+    mhc: Decimal = Decimal("0.00")  # Part MHC nette (reliquat PN + chargements)
 
 
 class FinanceService:
@@ -340,22 +338,6 @@ class FinanceService:
         return mt.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), Decimal("0.00")
 
     @staticmethod
-    def ledger_ekyc_share(
-        subscription: Optional[Souscription],
-        mh_share: Decimal,
-    ) -> Decimal:
-        """
-        Part du partenaire eKYC (350 FCFA par dossier souscrit), prélevée
-        sur la part MHC. 0 pour les anciennes souscriptions sans détail.
-        """
-        if not subscription or getattr(subscription, "prime_assurance", None) is None:
-            return Decimal("0.00")
-        mh = (mh_share or Decimal("0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if mh <= Decimal("0.00"):
-            return Decimal("0.00")
-        return min(EKYC_FEE_PER_DOSSIER, mh)
-
-    @staticmethod
     def ledger_repartition_complete(
         subscription: Optional[Souscription],
         montant_total: Decimal,
@@ -370,7 +352,6 @@ class FinanceService:
         - Canal courtier : courtier = C % × PN, puis reliquat → réassureur r %,
           MHC (100 − r) % du reliquat. Assureur = 0.
         - Chargements (Coût de Police + Taxe + taxes additionnelles) → MHC.
-        - Aucune part eKYC : annulée (décision métier), MHC conserve tout le reliquat.
         """
         rep = LedgerRepartition()
         mt = (montant_total or Decimal("0.00")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
@@ -451,11 +432,8 @@ class FinanceService:
                 Decimal("0.01"), rounding=ROUND_HALF_UP
             )
 
-        # Part eKYC annulée (décision métier) : aucun prélèvement eKYC dans la
-        # répartition — MHC conserve l'intégralité de sa part. L'identité est
-        # donc : total = assureur + courtier + réassureur + MHC.
+        # L'identité de répartition est : total = assureur + courtier + réassureur + MHC.
         mh_gross = (mh_pn + chargements).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        rep.ekyc = Decimal("0.00")
         rep.mhc = mh_gross
         return rep
 

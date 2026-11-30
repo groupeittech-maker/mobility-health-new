@@ -1374,7 +1374,6 @@ async def get_accounting_transactions(
             broker_id = rep.courtier_id or broker_id
             broker_name = rep.courtier_nom or broker_name
             broker_pct = rep.courtier_pct
-            ekyc_share = rep.ekyc
             reassureur_share = rep.reassureur
             reassureur_nom = rep.reassureur_nom
         else:
@@ -1389,7 +1388,6 @@ async def get_accounting_transactions(
             broker_id = rep.courtier_id or broker_id
             broker_name = rep.courtier_nom or broker_name
             broker_pct = rep.courtier_pct
-            ekyc_share = rep.ekyc
             reassureur_share = rep.reassureur
             reassureur_nom = rep.reassureur_nom
 
@@ -1400,7 +1398,7 @@ async def get_accounting_transactions(
         if status_code in {"paid", "provisional"}:
             expected_broker = (
                 montant_total - mh_share - assureur_share
-                - (ekyc_share or Decimal("0.00")) - (reassureur_share or Decimal("0.00"))
+                - (reassureur_share or Decimal("0.00"))
             ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             if expected_broker > Decimal("0.00") and (not broker_share or broker_share <= Decimal("0.00")):
                 broker_share = expected_broker
@@ -1472,7 +1470,6 @@ async def get_accounting_transactions(
                 montant_assureur=assureur_share,
                 montant_courtier=broker_share or None,
                 montant_mh=mh_share,
-                montant_ekyc=ekyc_share or None,
                 montant_reassureur=reassureur_share or None,
                 reassureur_nom=reassureur_nom,
                 montant_assure=insured_share or None,

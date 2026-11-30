@@ -1,7 +1,7 @@
 /**
  * Onglet « Récapitulatif » du portail comptable MH.
  * Agrège /payments/accounting/transactions avec filtres dynamiques :
- * période, poste (assureur / courtier / réassureur / eKYC / MHC / reversé),
+ * période, poste (assureur / courtier / réassureur / MHC / reversé),
  * regroupement et présente les montants totaux par groupe + ligne TOTAL.
  */
 const recapState = {

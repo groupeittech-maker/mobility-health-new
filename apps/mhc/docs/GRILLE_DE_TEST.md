@@ -145,8 +145,7 @@ Priorités : **P0** bloquant, **P1** majeur, **P2** confort.
 | 12.2 | Vérification doc | Passeport/ID → statut accepté | P0 | |
 | 12.3 | NFC passeport | Lecture NFC du passeport → données récupérées | P1 | |
 | 12.4 | Échec eKYC | Session rejetée → dossier → **revue production** (pas refus auto) | P0 | |
-| 12.5 | Coût | eKYC facturée 350 FCFA/dossier, déduite part MHC | P1 | |
-| 12.6 | Statuts | Sessions en attente bloquent la finalisation | P1 | |
+| 12.5 | Statuts | Sessions en attente bloquent la finalisation | P1 | |
 | 12.7 | Service indisponible | 502/503 → **message clair** « réessayez plus tard », jamais de détail technique | P0 | |
 
 ## 13. Listes de souscriptions

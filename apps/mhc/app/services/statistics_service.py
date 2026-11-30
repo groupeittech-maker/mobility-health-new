@@ -428,10 +428,6 @@ class StatisticsService:
         ):
             by_courtier.append({"name": row[0] or "Sans courtier", "prime": _money(row[1]), "count": int(row[2])})
 
-        ekyc_count = db.query(EkycSession)
-        ekyc_count = _apply_date_filters(ekyc_count, EkycSession, start_date, end_date)
-        ekyc_total = ekyc_count.count()
-
         return {
             "summary": {
                 "total_prix": _money(total_prix),
@@ -441,7 +437,6 @@ class StatisticsService:
                 "frais_services": _money(frais_services),
                 "taxes_total": _money(taxes_total),
                 "chargement_total": _money(chargement),
-                "ekyc_fees_estimate": _money(ekyc_total * 350),
             },
             "by_assureur": by_assureur,
             "by_courtier": by_courtier,

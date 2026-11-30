@@ -118,11 +118,10 @@ async function enrichTransactionsWithCourtiers(transactions) {
         const mh = Number(next.montant_mh || 0);
         const assureur = Number(next.montant_assureur || 0);
         const reassureur = Number(next.montant_reassureur || 0);
-        const ekyc = Number(next.montant_ekyc || 0);
         // Reliquat courtier éventuel : total − toutes les autres parts
-        // (réassureur et eKYC inclus — sinon on invente une commission
+        // (réassureur inclus — sinon on invente une commission
         // pour un courtier qui n'existe pas).
-        const computedBroker = total - mh - assureur - reassureur - ekyc;
+        const computedBroker = total - mh - assureur - reassureur;
 
         if (isRefunded) {
             next.montant_assureur = 0;
