@@ -225,7 +225,7 @@ async def get_subscription_workflow_for_courtier(
         },
         "documents_projet_voyage": documents_projet,
         "questionnaires": [
-            {"id": q.id, "type": q.type, "created_at": q.created_at}
+            {"id": q.id, "type": q.type_questionnaire, "created_at": q.created_at}
             for q in (souscription.questionnaires or [])
         ],
         "paiements": [

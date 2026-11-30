@@ -268,7 +268,7 @@ async def get_subscription_workflow_for_assureur(
         "questionnaires": [
             {
                 "id": q.id,
-                "type": q.type,
+                "type": q.type_questionnaire,
                 "created_at": q.created_at,
             }
             for q in (souscription.questionnaires or [])
