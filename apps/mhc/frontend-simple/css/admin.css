@@ -11933,3 +11933,148 @@ body.mh-drawer-open {
     border: 1px solid #e2e8f0;
     object-fit: cover;
 }
+
+
+/* Portails production (assureur / courtier) — détail « workflow de souscription » */
+.wf-detail__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.wf-detail__head h3 {
+    margin: 0.15rem 0 0;
+    font-size: 1.1rem;
+    color: var(--primary-dark, #3d1d61);
+}
+.wf-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.6rem;
+    background: #f8f6fb;
+    border: 1px solid var(--border-color, #e5e1ee);
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1.1rem;
+}
+.wf-meta span {
+    display: block;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #7c7590;
+    margin-bottom: 0.15rem;
+}
+.wf-meta strong {
+    font-size: 0.86rem;
+    color: #2d2440;
+    font-weight: 600;
+}
+.wf-section {
+    margin-bottom: 1.1rem;
+}
+.wf-section > h4 {
+    margin: 0 0 0.55rem;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b5f86;
+}
+.wf-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+.wf-step {
+    flex: 1;
+    min-width: 150px;
+    display: flex;
+    gap: 0.55rem;
+    align-items: flex-start;
+    border: 1px solid var(--border-color, #e5e1ee);
+    border-radius: 10px;
+    padding: 0.6rem 0.75rem;
+    background: #fff;
+}
+.wf-step__icon {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #f1eef7;
+    color: #7c7590;
+}
+.wf-step__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+.wf-step__body strong {
+    font-size: 0.84rem;
+}
+.wf-step--done {
+    border-color: #a7f3d0;
+    background: #f0fdf6;
+}
+.wf-step--done .wf-step__icon {
+    background: #d1fae5;
+    color: #047857;
+}
+.wf-step--pending .wf-step__icon {
+    background: #fef3c7;
+    color: #b45309;
+}
+.wf-step--rejected {
+    border-color: #fecaca;
+    background: #fef2f2;
+}
+.wf-step--rejected .wf-step__icon {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+.wf-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+}
+.wf-item {
+    border: 1px solid var(--border-color, #e5e1ee);
+    border-radius: 10px;
+    padding: 0.55rem 0.75rem;
+    background: #fff;
+}
+.wf-item__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+.wf-item__head strong {
+    font-size: 0.85rem;
+}
+.wf-item > p {
+    margin: 0.2rem 0 0;
+    font-size: 0.78rem;
+}
+.wf-item a {
+    color: var(--primary-color, #5b2d8e);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-decoration: none;
+}
+.wf-item a:hover {
+    text-decoration: underline;
+}
+.pill-warning {
+    background: #fef3c7;
+    color: #92400e;
+}

@@ -444,48 +444,55 @@ async function viewSubscriptionWorkflow(subscriptionId) {
         const assure = subscription.user?.full_name || subscription.user?.email || '—';
         const produit = subscription.produit_assurance?.nom || '—';
         const statut = subscription.statut || '—';
-        
+        const ws = workflow.souscription || {};
+        const pv = workflow.projet_voyage || {};
+
+        const periode = [ws.date_debut, ws.date_fin].some(Boolean)
+            ? `${formatDate(ws.date_debut)} → ${ws.date_fin ? formatDate(ws.date_fin) : '…'}`
+            : '—';
+        const destination = [pv.destination, pv.date_depart ? `départ ${formatDate(pv.date_depart)}` : '']
+            .filter(Boolean).join(' — ') || '—';
+
+        const validationStep = (label, value, hint = '') => {
+            const state = value === 'approved' ? 'done' : (value === 'rejected' ? 'rejected' : 'pending');
+            const icon = state === 'done' ? '✓' : (state === 'rejected' ? '✕' : '…');
+            return `
+                <div class="wf-step wf-step--${state}">
+                    <span class="wf-step__icon">${icon}</span>
+                    <div class="wf-step__body">
+                        <strong>${escapeHtml(label)}</strong>
+                        ${getValidationLabel(value)}
+                        ${hint ? `<small class="muted">${escapeHtml(hint)}</small>` : ''}
+                    </div>
+                </div>`;
+        };
         const validationsHtml = `
-            <div class="info-group">
-                <label>Validation médicale</label>
-                <p>${workflow.souscription.validation_medicale ? getValidationLabel(workflow.souscription.validation_medicale) : 'En attente'}</p>
-                <p class="muted small">(Effectuée à l'inscription)</p>
-            </div>
-            <div class="info-group">
-                <label>Validation technique</label>
-                <p>${workflow.souscription.validation_technique ? getValidationLabel(workflow.souscription.validation_technique) : 'En attente'}</p>
-            </div>
-            <div class="info-group">
-                <label>Validation finale</label>
-                <p>${workflow.souscription.validation_finale ? getValidationLabel(workflow.souscription.validation_finale) : 'En attente'}</p>
-            </div>
-        `;
-        
+            <div class="wf-steps">
+                ${validationStep('Médicale', ws.validation_medicale, "Effectuée à l'inscription")}
+                ${validationStep('Technique', ws.validation_technique)}
+                ${validationStep('Finale', ws.validation_finale)}
+            </div>`;
+
         const paiementsHtml = workflow.paiements && workflow.paiements.length > 0
-            ? workflow.paiements.map((p) => `
-                <div class="workflow-step">
-                    <div class="workflow-step-header">
+            ? `<ul class="wf-list">${workflow.paiements.map((p) => `
+                <li class="wf-item">
+                    <div class="wf-item__head">
                         <strong>Paiement #${p.id}</strong>
                         <span class="pill ${p.statut === 'valide' ? 'pill-success' : 'pill-warning'}">${escapeHtml(p.statut || '—')}</span>
                     </div>
-                    <p class="muted">Montant: ${formatCurrency(p.montant)}</p>
-                    <p class="muted">Type: ${escapeHtml(p.type_paiement || '—')}</p>
-                    ${p.date_paiement ? `<p class="small muted">Date: ${formatDate(p.date_paiement)}</p>` : ''}
-                </div>
-            `).join('')
+                    <p class="muted">${formatCurrency(p.montant)} · ${escapeHtml(p.type_paiement || '—')}${p.date_paiement ? ` · ${formatDate(p.date_paiement)}` : ''}</p>
+                </li>`).join('')}</ul>`
             : '<p class="muted">Aucun paiement enregistré.</p>';
-        
+
         const attestationsHtml = workflow.attestations && workflow.attestations.length > 0
-            ? workflow.attestations.map((a) => `
-                <div class="workflow-step">
-                    <div class="workflow-step-header">
+            ? `<ul class="wf-list">${workflow.attestations.map((a) => `
+                <li class="wf-item">
+                    <div class="wf-item__head">
                         <strong>Attestation ${a.numero_attestation || `#${a.id}`}</strong>
                         <span class="pill ${a.est_valide ? 'pill-success' : 'pill-warning'}">${a.est_valide ? 'Valide' : 'En attente'}</span>
                     </div>
-                    <p class="muted">Type: ${escapeHtml(a.type_attestation || '—')}</p>
-                    ${a.created_at ? `<p class="small muted">Créée le: ${formatDate(a.created_at)}</p>` : ''}
-                </div>
-            `).join('')
+                    <p class="muted">${escapeHtml(a.type_attestation || '—')}${a.created_at ? ` · créée le ${formatDate(a.created_at)}` : ''}</p>
+                </li>`).join('')}</ul>`
             : '<p class="muted">Aucune attestation générée.</p>';
 
         const docTypeLabels = {
@@ -498,61 +505,54 @@ async function viewSubscriptionWorkflow(subscriptionId) {
         };
         const documentsProjet = workflow.documents_projet_voyage || [];
         const documentsProjetHtml = documentsProjet.length > 0
-            ? documentsProjet.map((doc) => {
+            ? `<ul class="wf-list">${documentsProjet.map((doc) => {
                 const typeLabel = docTypeLabels[doc.doc_type] || doc.display_name || doc.doc_type;
                 const name = doc.doc_type === 'other' ? (doc.display_name || typeLabel) : typeLabel;
                 const link = doc.download_url
-                    ? `<a href="${escapeHtml(doc.download_url)}">Ouvrir / Télécharger</a>`
+                    ? `<a href="${escapeHtml(doc.download_url)}" target="_blank" rel="noopener">Ouvrir / Télécharger</a>`
                     : '<span class="muted">Lien indisponible</span>';
                 return `
-                <div class="workflow-step">
-                    <div class="workflow-step-header">
+                <li class="wf-item">
+                    <div class="wf-item__head">
                         <strong>${escapeHtml(name)}</strong>
+                        ${link}
                     </div>
-                    <p class="muted">Type: ${escapeHtml(typeLabel)}</p>
-                    <p>${link}</p>
-                    ${doc.uploaded_at ? `<p class="small muted">Déposé le: ${formatDate(doc.uploaded_at)}</p>` : ''}
-                </div>
-            `;
-            }).join('')
+                    <p class="muted">${escapeHtml(typeLabel)}${doc.uploaded_at ? ` · déposé le ${formatDate(doc.uploaded_at)}` : ''}</p>
+                </li>`;
+            }).join('')}</ul>`
             : '<p class="muted">Aucune pièce justificative déposée pour ce projet de voyage.</p>';
 
         detailPanel.innerHTML = `
-            <div class="detail-header">
+            <div class="wf-detail__head">
                 <div>
                     <p class="section-index text-muted">Détails de la souscription</p>
                     <h3>${escapeHtml(numeroSouscription)}</h3>
                 </div>
+                ${getStatutLabel(statut)}
             </div>
-            <div class="detail-content">
-                <div class="info-group">
-                    <label>Assuré</label>
-                    <p>${escapeHtml(assure)}</p>
-                </div>
-                <div class="info-group">
-                    <label>Produit</label>
-                    <p>${escapeHtml(produit)}</p>
-                </div>
-                <div class="info-group">
-                    <label>Statut</label>
-                    <p>${getStatutLabel(statut)}</p>
-                </div>
-                <div class="workflow-steps">
-                    <h4>Validations</h4>
-                    ${validationsHtml}
-                </div>
-                <div class="workflow-steps">
-                    <h4>Paiements</h4>
-                    ${paiementsHtml}
-                </div>
-                <div class="workflow-steps">
-                    <h4>Attestations</h4>
-                    ${attestationsHtml}
-                </div>
-                <div class="workflow-steps">
-                    <h4>Pièces justificatives du voyage</h4>
-                    ${documentsProjetHtml}
-                </div>
+            <div class="wf-meta-grid">
+                <div class="wf-meta"><span>Assuré</span><strong>${escapeHtml(assure)}</strong></div>
+                <div class="wf-meta"><span>Produit</span><strong>${escapeHtml(produit)}</strong></div>
+                <div class="wf-meta"><span>Période</span><strong>${escapeHtml(periode)}</strong></div>
+                <div class="wf-meta"><span>Prix appliqué</span><strong>${formatCurrency(ws.prix_applique)}</strong></div>
+                <div class="wf-meta"><span>Projet de voyage</span><strong>${escapeHtml(pv.titre || '—')}</strong></div>
+                <div class="wf-meta"><span>Destination</span><strong>${escapeHtml(destination)}</strong></div>
+            </div>
+            <div class="wf-section">
+                <h4>Validations</h4>
+                ${validationsHtml}
+            </div>
+            <div class="wf-section">
+                <h4>Paiements</h4>
+                ${paiementsHtml}
+            </div>
+            <div class="wf-section">
+                <h4>Attestations</h4>
+                ${attestationsHtml}
+            </div>
+            <div class="wf-section">
+                <h4>Pièces justificatives du voyage</h4>
+                ${documentsProjetHtml}
             </div>
         `;
     } catch (error) {
