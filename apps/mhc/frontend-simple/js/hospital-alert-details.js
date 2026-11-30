@@ -2162,6 +2162,20 @@ function buildCareDocumentFieldsHtml(type) {
             <textarea id="mhcResume" rows="3"></textarea>
             <label for="mhcDocsRemis">Documentation remise</label>
             <input type="text" id="mhcDocsRemis" placeholder="Ordonnance, compte-rendu...">
+            <div id="mhcRapatBlock" hidden>
+                <label for="mhcDepart">Date / heure de départ prévues</label>
+                <input type="datetime-local" id="mhcDepart">
+                <label for="mhcDestination">Destination du rapatriement</label>
+                <input type="text" id="mhcDestination" placeholder="Pays / ville de destination">
+                <label for="mhcTransport">Moyen de transport</label>
+                <input type="text" id="mhcTransport" placeholder="Avion sanitaire, ambulance...">
+                <label for="mhcTransporteur">Société de transport</label>
+                <input type="text" id="mhcTransporteur">
+                <label for="mhcEscorte">Escorte médicale</label>
+                <input type="text" id="mhcEscorte" placeholder="Oui / Non / Détails">
+                <label for="mhcCoutRapat">Coût total autorisé</label>
+                <input type="text" id="mhcCoutRapat">
+            </div>
         `;
     case 'brs':
         return `
@@ -2256,6 +2270,20 @@ function buildCareDocumentFieldsHtml(type) {
     }
 }
 
+// Affiche le bloc « rapatriement » du bulletin de sortie quand le mode de
+// sortie choisi est le rapatriement sanitaire (le BRS est généré avec le BS).
+function wireCareDocumentFields(type) {
+    if (type !== 'bs') return;
+    const modeSelect = document.getElementById('mhcExitMode');
+    const block = document.getElementById('mhcRapatBlock');
+    if (!modeSelect || !block) return;
+    const toggle = () => {
+        block.hidden = modeSelect.value !== 'rapatriement_sanitaire';
+    };
+    modeSelect.addEventListener('change', toggle);
+    toggle();
+}
+
 function collectCareDocumentPayload(type) {
     const val = (id) => document.getElementById(id)?.value?.trim() || undefined;
     const payload = {};
@@ -2293,6 +2321,14 @@ function collectCareDocumentPayload(type) {
         payload.resume_rapport = val('mhcResume');
         const docs = val('mhcDocsRemis');
         if (docs) payload.documents_remis = docs.split(',').map((s) => s.trim()).filter(Boolean);
+        if (payload.mode_sortie === 'rapatriement_sanitaire') {
+            payload.depart_prevu = val('mhcDepart');
+            payload.destination = val('mhcDestination');
+            payload.moyen_transport = val('mhcTransport');
+            payload.transporteur = val('mhcTransporteur');
+            payload.escorte_medicale = val('mhcEscorte');
+            payload.cout_rapatriement = val('mhcCoutRapat');
+        }
     } else if (type === 'brs') {
         payload.depart_prevu = val('mhcDepart');
         payload.destination = val('mhcDestination');
@@ -2546,6 +2582,7 @@ function renderCareDocumentIssueForm(actions) {
         if (fields) {
             fields.innerHTML = buildCareDocumentFieldsHtml(type);
             applyCareDocumentPrefill(type);
+            wireCareDocumentFields(type);
         }
     };
     select.onchange = refreshFields;

@@ -55,6 +55,15 @@ CARE_ROLES = {
     Role.AGENT_MEDICAL_MHC,
     Role.SUPERVISEUR_AFFAIRES_MEDICALES,
     Role.AGENT_CONFORMITE_MEDICAL,
+    # Autres profils internes : la traçabilité des documents est en lecture
+    # (émission et validation restent filtrées au niveau du service).
+    Role.SUPERVISEUR_TECHNIQUE,
+    Role.PRODUCTION_AGENT,
+    Role.AGENT_CONFORMITE_PRODUCTION,
+    Role.AGENT_CONFORMITE_SINISTRE,
+    Role.SUPERVISEUR_COMPTABLE,
+    Role.AGENT_COMPTABLE_MH,
+    Role.AGENT_CONFORMITE_COMPTABLE,
 }
 
 
@@ -63,12 +72,24 @@ def _ensure_role(user: User) -> None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé au pôle médical / sinistre MHC.")
 
 
+def _document_titre(document_type: Optional[str]) -> str:
+    """Titre lisible — tolère un type legacy absent de l'enum plutôt que 500."""
+    try:
+        doc_type = MhcCareDocumentType(document_type)
+    except ValueError:
+        return document_type or "Document"
+    return DOCUMENT_TITLES.get(doc_type, document_type)
+
+
 def _to_response(doc) -> MhcCareDocumentResponse:
-    doc_type = MhcCareDocumentType(doc.document_type)
-    titre = DOCUMENT_TITLES.get(doc_type, doc.document_type)
+    try:
+        doc_type = MhcCareDocumentType(doc.document_type)
+    except ValueError:
+        doc_type = None
+    titre = _document_titre(doc.document_type)
     validation_status = getattr(doc, "validation_status", None) or "non_requise"
     validations_requises: List[str] = []
-    if validation_status == VALIDATION_PENDING:
+    if validation_status == VALIDATION_PENDING and doc_type is not None:
         approuves = {v.get("groupe") for v in (doc.validations or []) if v.get("approuve")}
         validations_requises = [
             GROUP_LABELS[g] for g in required_validator_groups(doc_type) if g not in approuves
@@ -186,13 +207,12 @@ async def list_all_care_documents(
 
     items = []
     for doc, sinistre, alerte, assure, hospital in rows:
-        doc_type = MhcCareDocumentType(doc.document_type)
         items.append(
             CareDocumentTraceItem(
                 id=doc.id,
                 document_type=doc.document_type,
                 issued_by_id=doc.issued_by_id,
-                titre=DOCUMENT_TITLES.get(doc_type, doc.document_type),
+                titre=_document_titre(doc.document_type),
                 numero=doc.numero,
                 statut=doc.statut,
                 validation_status=getattr(doc, "validation_status", None) or "non_requise",

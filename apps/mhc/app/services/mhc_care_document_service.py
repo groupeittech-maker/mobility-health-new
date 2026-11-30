@@ -430,6 +430,29 @@ def _enrich_payload_from_sinistre(
     if doc_type == MhcCareDocumentType.BH and stay and stay.started_at and not enriched.get("admission_prevue"):
         enriched["admission_prevue"] = stay.started_at.isoformat()
 
+    if doc_type == MhcCareDocumentType.BRS:
+        # Le BRS est généré avec le bulletin de sortie : on pré-remplit le
+        # formulaire avec les informations du dossier (séjour, assuré, hôpital).
+        if stay and stay.ended_at:
+            enriched.setdefault("depart_prevu", stay.ended_at.strftime("%Y-%m-%d %H:%M"))
+        user_profile = getattr(alerte, "user", None) if alerte else None
+        if user_profile is None:
+            user_profile = getattr(getattr(sinistre, "souscription", None), "user", None)
+        destination = getattr(user_profile, "pays_residence", None) or getattr(
+            user_profile, "nationalite", None
+        )
+        if destination:
+            enriched.setdefault("destination", destination)
+        hospital = getattr(sinistre, "hospital", None)
+        if hospital:
+            if getattr(hospital, "nom", None):
+                enriched.setdefault("structure_depart", hospital.nom)
+            lieu = ", ".join(
+                part for part in [getattr(hospital, "ville", None), getattr(hospital, "pays", None)] if part
+            )
+            if lieu:
+                enriched.setdefault("lieu_depart", lieu)
+
     partenaire = dict(enriched.get("partenaire_sante") or {})
     if enriched.get("service"):
         partenaire.setdefault("service", enriched["service"])
@@ -553,11 +576,15 @@ def issue_care_document(
             # Le BRS est généré simultanément (companion) : c'est un effet du BS en
             # mode rapatriement, on ne réapplique donc pas le contrôle d'émetteur.
             # Il reste soumis à sa propre validation (Pôle médical MHC + Partenaire-Santé).
+            # L'émetteur est le médecin-conseil du sinistre (colonne « Émis » du
+            # référentiel), pas l'hospitalier qui émet le bulletin — sinon la
+            # validation Partenaire-Santé se retrouverait bloquée par la règle
+            # anti auto-validation.
             brs = _create_document(
                 db,
                 sinistre,
                 MhcCareDocumentType.BRS,
-                actor,
+                getattr(sinistre, "medecin_referent", None),
                 payload,
                 parent=bulletin,
                 notes=notes,
@@ -638,6 +665,10 @@ def validate_care_document(
     if (
         document.issued_by_id is not None
         and getattr(actor, "id", None) == document.issued_by_id
+        # Document compagnon (ex. BRS généré avec le BS) : l'« émetteur »
+        # enregistré n'est pas l'émetteur réel au sens du référentiel —
+        # la règle anti auto-validation ne s'applique pas.
+        and getattr(document, "parent_document_id", None) is None
         and not _is_admin(actor)
     ):
         raise CareDocumentPermissionError(
