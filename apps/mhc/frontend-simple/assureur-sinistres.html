@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portail sinistre assureur - Mobility Health Care</title>
     <link rel="stylesheet" href="css/style.css?v=20261028">
-    <link rel="stylesheet" href="css/admin.css?v=4">
+    <link rel="stylesheet" href="css/admin.css?v=6">
     <link rel="stylesheet" href="css/backoffice.css?v=26">
 </head>
 <body class="protected" data-backoffice>
@@ -86,7 +86,7 @@
                 </p>
             </div>
 
-            <div class="panel-grid">
+            <div class="panel-grid" style="grid-template-columns:1fr;">
                 <div class="panel list-panel">
                     <div class="panel-header">
                         <h4>Sinistres</h4>
@@ -96,9 +96,6 @@
                     <ul id="workflowSinistreList" class="card-list"></ul>
                 </div>
 
-                <div class="panel detail-panel" id="workflowDetail">
-                    <p class="muted">Sélectionnez un sinistre pour afficher les détails de son workflow.</p>
-                </div>
             </div>
         </section>
     </main>
@@ -119,7 +116,8 @@
     <script src="js/backoffice-nav.js?v=26"></script>
     <script src="js/currency.js"></script>
     <script src="js/table-pagination.js"></script>
-    <script src="js/assureur-sinistres.js?v=5"></script>
+    <script src="js/workflow-drawer.js?v=1"></script>
+    <script src="js/assureur-sinistres.js?v=6"></script>
 </body>
 </html>
 

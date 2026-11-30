@@ -225,14 +225,11 @@ async function loadWorkflowSinistres() {
                                 <strong>${escapeHtml(numeroSinistre)}</strong>
                                 <p class="muted">${escapeHtml(assure)}</p>
                             </div>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation(); viewSinistreWorkflow(${sinistre.id})">👁 Voir workflow</button>
                         </li>
                     `;
                 })
                 .join('');
-        }
-        
-        if (sinistres.length > 0 && !sinistresState.selectedSinistreId) {
-            viewSinistreWorkflow(sinistres[0].id);
         }
     } catch (error) {
         console.error('Erreur chargement sinistres workflow:', error);
@@ -242,85 +239,16 @@ async function loadWorkflowSinistres() {
 
 async function viewSinistreWorkflow(sinistreId) {
     sinistresState.selectedSinistreId = sinistreId;
-    const detailPanel = document.getElementById('workflowDetail');
-    if (!detailPanel) {
-        return;
-    }
-    
-    detailPanel.innerHTML = '<p class="muted">Chargement des détails...</p>';
-    
+    MhWorkflowDrawer.open({ title: 'Dossier de sinistre' });
     try {
         const sinistre = await apiCall(`/assureur/sinistres/sinistres/${sinistreId}`);
         const workflowSteps = await apiCall(`/assureur/sinistres/sinistres/${sinistreId}/workflow`);
-        
-        const numeroSinistre = sinistre.numero_sinistre || `Sinistre #${sinistre.id}`;
-        const numeroAlerte = sinistre.alerte?.numero_alerte || '—';
-        const assure = sinistre.souscription?.user?.full_name || sinistre.souscription?.user?.email || '—';
-        const produit = sinistre.souscription?.produit_assurance?.nom || '—';
-        const statut = sinistre.statut || '—';
-        
-        const stepsHtml = workflowSteps
-            .sort((a, b) => a.ordre - b.ordre)
-            .map((step) => {
-                const statutClass = {
-                    'pending': 'pill-warning',
-                    'in_progress': 'pill-info',
-                    'completed': 'pill-success',
-                    'cancelled': 'pill-danger',
-                }[step.statut] || '';
-                const statutLabel = {
-                    'pending': 'En attente',
-                    'in_progress': 'En cours',
-                    'completed': 'Terminé',
-                    'cancelled': 'Annulé',
-                }[step.statut] || step.statut;
-                const completedDate = step.completed_at ? formatDate(step.completed_at) : '—';
-                return `
-                    <div class="workflow-step">
-                        <div class="workflow-step-header">
-                            <strong>${escapeHtml(step.titre)}</strong>
-                            <span class="pill ${statutClass}">${escapeHtml(statutLabel)}</span>
-                        </div>
-                        <p class="muted">${escapeHtml(step.description || '')}</p>
-                        ${completedDate !== '—' ? `<p class="small muted">Terminé le: ${escapeHtml(completedDate)}</p>` : ''}
-                    </div>
-                `;
-            })
-            .join('');
-        
-        detailPanel.innerHTML = `
-            <div class="detail-header">
-                <div>
-                    <p class="section-index text-muted">Détails du sinistre</p>
-                    <h3>${escapeHtml(numeroSinistre)}</h3>
-                </div>
-            </div>
-            <div class="detail-content">
-                <div class="info-group">
-                    <label>N° d'alerte</label>
-                    <p>${escapeHtml(numeroAlerte)}</p>
-                </div>
-                <div class="info-group">
-                    <label>Assuré</label>
-                    <p>${escapeHtml(assure)}</p>
-                </div>
-                <div class="info-group">
-                    <label>Produit</label>
-                    <p>${escapeHtml(produit)}</p>
-                </div>
-                <div class="info-group">
-                    <label>Statut</label>
-                    <p>${getStatutLabel(statut)}</p>
-                </div>
-                <div class="workflow-steps">
-                    <h4>Étapes du workflow</h4>
-                    ${stepsHtml}
-                </div>
-            </div>
-        `;
+        const rendered = MhWorkflowDrawer.renderSinistreWorkflow(sinistre, workflowSteps);
+        MhWorkflowDrawer.setTitle(rendered.title);
+        MhWorkflowDrawer.setBadge(rendered.badgeHtml);
+        MhWorkflowDrawer.setContent(rendered.bodyHtml);
     } catch (error) {
         console.error('Erreur chargement workflow:', error);
-        detailPanel.innerHTML = `<p class="muted">Erreur lors du chargement: ${escapeHtml(error.message || 'Erreur inconnue')}</p>`;
+        MhWorkflowDrawer.showError(error.message || 'Erreur inconnue');
     }
 }
-

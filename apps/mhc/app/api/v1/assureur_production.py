@@ -33,8 +33,12 @@ def _get_assureur_id_for_agent(db: Session, current_user: User, agent_type: str)
 
 
 def _agent_type_for_role(current_user: User) -> str:
-    """Type de lien assureur_attendu selon le rôle de l'agent."""
-    return 'medical' if current_user.role == Role.AGENT_MEDICAL_ASSUREUR else 'production'
+    """Type de lien assureur attendu selon le rôle de l'agent."""
+    if current_user.role == Role.AGENT_MEDICAL_ASSUREUR:
+        return 'medical'
+    if current_user.role == Role.AGENT_COMPTABLE_ASSUREUR:
+        return 'comptable'
+    return 'production'
 
 
 def require_agent_production_assureur(
@@ -42,7 +46,12 @@ def require_agent_production_assureur(
     db: Session = Depends(get_db)
 ) -> User:
     """Dependency pour vérifier que l'utilisateur est agent production assureur"""
-    if current_user.role not in (Role.AGENT_PRODUCTION_ASSUREUR, Role.PRODUCTION_AGENT, Role.AGENT_MEDICAL_ASSUREUR):
+    if current_user.role not in (
+        Role.AGENT_PRODUCTION_ASSUREUR,
+        Role.PRODUCTION_AGENT,
+        Role.AGENT_MEDICAL_ASSUREUR,
+        Role.AGENT_COMPTABLE_ASSUREUR,
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Not enough permissions. Production agent assureur access required."

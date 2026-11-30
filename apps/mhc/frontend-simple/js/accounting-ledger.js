@@ -256,9 +256,16 @@ function shareCell(amount, entityName, entityDetail) {
 
 function buildTransactionRow(item, showActions) {
     const statusBadge = renderStatusBadge(item.statut_transaction, item.status_code);
-    const actionCell = showActions
+    const actionPill = showActions
         ? `<span class="accounting-tx-card__action-pill" title="Action">${escapeHtml(formatAction(item.action))}</span>`
-        : '—';
+        : '';
+    // Comptable assureur : « Voir workflow » ouvre le dossier de souscription
+    // dans le tiroir latéral (même présentation que les dossiers assuré MHC).
+    const role = (localStorage.getItem('user_role') || '').toLowerCase().trim();
+    const workflowBtn = role === 'agent_comptable_assureur' && item.subscription_id
+        ? `<button type="button" class="btn btn-outline btn-sm" onclick="openTxWorkflow(${item.subscription_id})">👁 Workflow</button>`
+        : '';
+    const actionCell = [actionPill, workflowBtn].filter(Boolean).join(' ') || '—';
 
     const courtierDetail = item.commission_courtier_pct != null
         ? `${item.commission_courtier_pct} %`
@@ -373,6 +380,24 @@ function formatAction(action) {
         return '—';
     }
     return action.charAt(0).toUpperCase() + action.slice(1);
+}
+
+// « Voir workflow » — dossier de souscription dans le tiroir latéral
+// (portail comptable assureur uniquement).
+async function openTxWorkflow(subscriptionId) {
+    if (!window.MhWorkflowDrawer) return;
+    MhWorkflowDrawer.open({ title: 'Dossier de souscription' });
+    try {
+        const subscription = await apiCall(`/assureur/production/subscriptions/${subscriptionId}`);
+        const workflow = await apiCall(`/assureur/production/subscriptions/${subscriptionId}/workflow`);
+        const rendered = MhWorkflowDrawer.renderSouscriptionWorkflow(subscription, workflow);
+        MhWorkflowDrawer.setTitle(rendered.title);
+        MhWorkflowDrawer.setBadge(rendered.badgeHtml);
+        MhWorkflowDrawer.setContent(rendered.bodyHtml);
+    } catch (error) {
+        console.error('Erreur chargement workflow:', error);
+        MhWorkflowDrawer.showError(error.message || 'Erreur inconnue');
+    }
 }
 
 function shouldShowActions() {

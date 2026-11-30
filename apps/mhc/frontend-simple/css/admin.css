@@ -12078,3 +12078,61 @@ body.mh-drawer-open {
     background: #fef3c7;
     color: #92400e;
 }
+
+
+/* Tiroir workflow partagé (workflow-drawer.js) — en-tête d'item dossier-doc */
+.dossier-drawer .dossier-doc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.dossier-drawer .dossier-doc-head strong {
+    font-size: 0.8rem;
+}
+
+.dossier-drawer .dossier-doc a {
+    color: var(--primary-color);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-decoration: none;
+}
+
+.dossier-drawer .dossier-doc a:hover {
+    text-decoration: underline;
+}
+
+.dossier-drawer .dossier-doc .pill {
+    font-size: 0.72rem;
+    padding: 0.15rem 0.6rem;
+    flex-shrink: 0;
+}
+
+
+/* Listes « Voir workflow » des portails assureur (card-list) */
+.card-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    background: #fff;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-item:hover {
+    border-color: var(--primary-color);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+
+.card-item p {
+    margin: 0.15rem 0 0;
+}
+
+.card-item .btn {
+    flex-shrink: 0;
+}
