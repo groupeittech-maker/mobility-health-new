@@ -12136,3 +12136,27 @@ body.mh-drawer-open {
 .card-item .btn {
     flex-shrink: 0;
 }
+
+
+/* Portail comptable assureur : la colonne Action n'existe pas —
+   le n° de souscription ouvre le dossier workflow. */
+.finance-table.no-action-col thead th:last-child,
+.finance-table.no-action-col tbody td:last-child {
+    display: none;
+}
+
+.tx-sub-link {
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    font-weight: 700;
+    color: var(--primary-color);
+    cursor: pointer;
+    text-align: left;
+}
+
+.tx-sub-link:hover {
+    text-decoration: underline;
+}

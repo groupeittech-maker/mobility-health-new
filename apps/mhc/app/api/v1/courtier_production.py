@@ -177,6 +177,7 @@ async def get_subscription_workflow_for_courtier(
 
     from app.api.v1.voyages import _serialize_document, _is_internal_minio_url, _build_document_proxy_url
     from app.core.config import settings
+    from app.core.security import create_download_access_token
     documents_projet = []
     if souscription.projet_voyage and souscription.projet_voyage.documents:
         for doc in sorted(
@@ -185,10 +186,16 @@ async def get_subscription_workflow_for_courtier(
             reverse=True,
         ):
             item = _serialize_document(doc).model_dump(mode="json")
-            if item.get("download_url") and _is_internal_minio_url(item["download_url"]):
+            url = item.get("download_url") or ""
+            if url and _is_internal_minio_url(url):
                 base = (getattr(settings, "API_PUBLIC_BASE_URL", None) or "").strip().rstrip("/")
                 if base:
-                    item["download_url"] = _build_document_proxy_url(item["id"])
+                    url = _build_document_proxy_url(item["id"])
+            # Le proxy exige un JWT : lien signé court-terme pour ouverture
+            # directe dans un nouvel onglet (même mécanisme que l'admin).
+            if "/api/v1/voyages/documents/" in url:
+                doc_token = create_download_access_token("project_document", item["id"])
+                item["download_url"] = f"{url}{'&' if '?' in url else '?'}token={doc_token}"
             documents_projet.append(item)
 
     produit = souscription.produit_assurance

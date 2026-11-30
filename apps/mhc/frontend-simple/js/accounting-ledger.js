@@ -254,18 +254,20 @@ function shareCell(amount, entityName, entityDetail) {
     return `<td class="num share-cell">${amountHtml}${entityHtml}</td>`;
 }
 
+function isComptaAssureur() {
+    return (localStorage.getItem('user_role') || '').toLowerCase().trim() === 'agent_comptable_assureur';
+}
+
 function buildTransactionRow(item, showActions) {
     const statusBadge = renderStatusBadge(item.statut_transaction, item.status_code);
     const actionPill = showActions
         ? `<span class="accounting-tx-card__action-pill" title="Action">${escapeHtml(formatAction(item.action))}</span>`
         : '';
-    // Comptable assureur : « Voir workflow » ouvre le dossier de souscription
-    // dans le tiroir latéral (même présentation que les dossiers assuré MHC).
-    const role = (localStorage.getItem('user_role') || '').toLowerCase().trim();
-    const workflowBtn = role === 'agent_comptable_assureur' && item.subscription_id
-        ? `<button type="button" class="btn btn-outline btn-sm" onclick="openTxWorkflow(${item.subscription_id})">👁 Workflow</button>`
-        : '';
-    const actionCell = [actionPill, workflowBtn].filter(Boolean).join(' ') || '—';
+    // Comptable assureur : pas de colonne Action — le n° de souscription
+    // ouvre le dossier workflow dans le tiroir latéral.
+    const numCell = isComptaAssureur() && item.subscription_id
+        ? `<button type="button" class="tx-sub-link" title="Voir le workflow de la souscription" onclick="openTxWorkflow(${item.subscription_id})">${escapeHtml(item.numero_souscription || '—')}</button>`
+        : `<strong>${escapeHtml(item.numero_souscription || '—')}</strong>`;
 
     const courtierDetail = item.commission_courtier_pct != null
         ? `${item.commission_courtier_pct} %`
@@ -273,7 +275,7 @@ function buildTransactionRow(item, showActions) {
 
     return `
         <tr>
-            <td><strong>${escapeHtml(item.numero_souscription || '—')}</strong></td>
+            <td>${numCell}</td>
             <td>${escapeHtml(item.assure || '—')}</td>
             <td class="muted">${escapeHtml(item.reference_transaction || '—')}</td>
             ${shareCell(item.montant_assureur, item.assureur_nom)}
@@ -283,7 +285,7 @@ function buildTransactionRow(item, showActions) {
             <td class="num"><strong>${formatAmount(item.montant_mh)}</strong></td>
             <td class="num"><strong>${formatAmount(item.montant_total)}</strong></td>
             <td>${statusBadge}</td>
-            <td>${actionCell}</td>
+            <td>${actionPill || '—'}</td>
         </tr>`;
 }
 function renderTransactions() {
@@ -293,6 +295,11 @@ function renderTransactions() {
     }
 
     const showActions = shouldShowActions();
+
+    const table = list.closest('table');
+    if (table) {
+        table.classList.toggle('no-action-col', isComptaAssureur());
+    }
 
     const filtered = accountingState.transactions.filter((item) => {
         const matchesSearch = filterBySearch(item);
