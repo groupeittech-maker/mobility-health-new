@@ -929,7 +929,7 @@ function renderDetails() {
     setTextOrDash('detailMotifConsultation', stay.report_motif_consultation);
     setTextOrDash('detailMotifHospitalisation', stay.report_motif_hospitalisation);
     const hours = stay.report_duree_sejour_heures;
-    setTextOrDash('detailDuree', hours ? `${hours} h` : null);
+    setTextOrDash('detailDuree', hours ? `${(hours / 24).toLocaleString('fr-FR')} j` : null);
     setTextOrDash('detailDoctor', stay.assigned_doctor?.full_name);
 
     const resumeCard = document.getElementById('detailResumeCard');
@@ -1185,10 +1185,15 @@ function buildDefaultInvoiceLines(stay, options = {}) {
 
     const hours = Number(stay.report_duree_sejour_heures) || 0;
     if (hours > 0) {
+        // La tarification du séjour est au jour : 24 h = 1 jour, tout jour
+        // commencé est dû. Le « tarif horaire » du catalogue est en réalité
+        // le prix d'une journée — la quantité facturée est en jours.
+        const days = Math.max(1, Math.ceil(hours / 24));
+        const joursLabel = days > 1 ? `${days} jours` : `${days} jour`;
         addLine({
             key: 'duration',
-            label: `Durée de séjour (${hours}h)`,
-            quantity: hours,
+            label: `Durée de séjour (${joursLabel})`,
+            quantity: days,
             unitPrice: hourlyRate,
             fallback: hourlyRate,
             category: 'duration',
