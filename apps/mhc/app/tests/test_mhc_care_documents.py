@@ -36,12 +36,18 @@ def _approve(db, sinistre, doc, *validators):
     db.flush()
 
 
-def _grant_accord(db, sinistre, doctor):
-    """Étape 2a : accord du médecin-conseil (aucun bon n'est émis)."""
+def _grant_accord(db, sinistre, doctor, payload=None):
+    """Étape 2a : accord du médecin-conseil — le bon 111 est émis avec.
+
+    Retourne le BPCU émis (utile aux tests qui enchaînent le parcours).
+    """
     from app.services.mhc_care_document_service import issue_decision_documents
 
-    issue_decision_documents(db, sinistre, approve=True, actor=doctor, alerte=sinistre.alerte)
+    created = issue_decision_documents(
+        db, sinistre, approve=True, actor=doctor, payload=payload, alerte=sinistre.alerte
+    )
     db.flush()
+    return created[0] if created else None
 
 
 def _attach_certificat(db, sinistre, user):
@@ -161,14 +167,12 @@ class TestMhcCareDocumentWorkflow:
     ):
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
-        # Étape 2a : accord du médecin-conseil (aucun bon émis)
-        _grant_accord(db, sinistre, test_doctor)
+        # Étape 2a : accord du médecin-conseil — le bon 111 est émis avec
+        bpcu = _grant_accord(db, sinistre, test_doctor, payload={"motif_medical": "Fièvre"})
         assert sinistre.decision_mc == "accord"
-        # Étape 3 : le bon 111 est émis par l'agent d'accueil de la clinique
-        bpcu = issue_care_document(db, sinistre, "bpcu", test_receptionist, payload={"motif_medical": "Fièvre"}, alerte=alerte)
-        db.flush()
-        assert bpcu[0].validation_status == "non_requise"
-        assert bpcu[0].valid_until is not None
+        assert bpcu.document_type == "bpcu"
+        assert bpcu.validation_status == "non_requise"
+        assert bpcu.valid_until is not None
         assert "bh" in allowed_next_actions(sinistre)
         # BH émis par le partenaire-santé, double validation requise
         bh = issue_care_document(db, sinistre, "bh", test_receptionist, payload={"diagnostic": "Paludisme"}, alerte=alerte)
@@ -176,8 +180,9 @@ class TestMhcCareDocumentWorkflow:
         assert bh[0].validation_status == "en_attente"
         assert "-113" in bh[0].numero
         # tant que le BH n'est pas validé, pas d'enchaînement (hors décès)
+        # — sauf le bulletin de sortie, fait terrain volontairement non bloqué
         assert "bph" not in allowed_next_actions(sinistre)
-        assert "bs" not in allowed_next_actions(sinistre)
+        assert "bs" in allowed_next_actions(sinistre)
         # double validation : médecin-conseil puis pôle médical MHC
         validate_care_document(db, sinistre, bh[0], test_doctor, approve=True, alerte=alerte)
         db.flush()
@@ -213,7 +218,6 @@ class TestMhcCareDocumentWorkflow:
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
         _grant_accord(db, sinistre, test_doctor)
-        issue_care_document(db, sinistre, "bpcu", test_receptionist, alerte=alerte)
         db.flush()
         # BS (partenaire-santé) en mode rapatriement → BS + BRS simultanés
         created = issue_care_document(
@@ -355,9 +359,13 @@ class TestMhcCareDocumentWorkflow:
         except ValueError:
             pass
         _grant_accord(db, sinistre, test_doctor)
+        # Le bon 111 est déjà émis par l'accord : une ré-émission manuelle est refusée
+        try:
+            issue_care_document(db, sinistre, "bpcu", test_receptionist, alerte=alerte)
+            assert False, "BPCU déjà émis devrait échouer"
+        except ValueError:
+            pass
         # Un médecin-conseil ne peut pas émettre un BH (réservé partenaire-santé)
-        issue_care_document(db, sinistre, "bpcu", test_receptionist, alerte=alerte)
-        db.flush()
         try:
             issue_care_document(db, sinistre, "bh", test_doctor, alerte=alerte)
             assert False, "BH par médecin-conseil devrait être refusé"
@@ -370,7 +378,6 @@ class TestMhcCareDocumentWorkflow:
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
         _grant_accord(db, sinistre, test_doctor)
-        issue_care_document(db, sinistre, "bpcu", test_receptionist, alerte=alerte)
         db.flush()
         bh = issue_care_document(db, sinistre, "bh", test_receptionist, alerte=alerte)
         db.flush()
@@ -389,8 +396,7 @@ class TestMhcCareDocumentWorkflow:
     def test_pdf_generation(self, db, test_user, test_product, test_hospital, test_doctor, test_receptionist):
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
-        _grant_accord(db, sinistre, test_doctor)
-        docs = issue_care_document(db, sinistre, "bpcu", test_receptionist, payload={"montant_max": "500000"}, alerte=alerte)
+        docs = [_grant_accord(db, sinistre, test_doctor, payload={"montant_max": "500000"})]
         pdf = build_care_document_pdf(docs[0])
         assert pdf[:4] == b"%PDF"
         assert len(pdf) > 500
@@ -405,7 +411,6 @@ class TestMhcCareDocumentWorkflow:
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
         _grant_accord(db, sinistre, test_doctor)
-        issue_care_document(db, sinistre, "bpcu", test_receptionist, alerte=alerte)
         stay = HospitalStay(
             sinistre_id=sinistre.id,
             hospital_id=test_hospital.id,
@@ -443,15 +448,12 @@ class TestMhcCareDocumentWorkflow:
         """BPCU et BRPCU utilisent le gabarit officiel (sections numérotées, mentions légales)."""
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
-        _grant_accord(db, sinistre, test_doctor)
-        bpcu = issue_care_document(
+        bpcu = [_grant_accord(
             db,
             sinistre,
-            "bpcu",
-            test_receptionist,
+            test_doctor,
             payload={"motif_medical": "Traumatisme crânien", "montant_max": "750000", "devise": "XAF"},
-            alerte=alerte,
-        )
+        )]
         bpcu_pdf = build_care_document_pdf(bpcu[0])
         assert bpcu_pdf[:4] == b"%PDF"
         assert len(bpcu_pdf) > 3000
@@ -596,6 +598,7 @@ class TestMhcCareDocumentApi:
             document_type="brs",
             statut="emi",
             numero="BRS-TEST-001",
+            issued_at=datetime.utcnow(),
             issued_by_id=test_receptionist.id,
             validation_status="en_attente",
             validations=[],
@@ -673,7 +676,9 @@ class TestMhcCareDocumentApi:
             rv = client.delete(f"/api/v1/mhc/care-documents/{doc_id}")
             assert rv.status_code == status.HTTP_404_NOT_FOUND
 
-            # Un document validé ne peut plus être supprimé.
+            # Un document validé ne peut plus être supprimé. Le BH exige un
+            # bon 111 effectif : on ré-émet le BPCU supprimé plus haut.
+            client.post(base, json={"document_type": "bpcu"})
             r = client.post(base, json={"document_type": "bh", "payload": {"diagnostic": "X"}})
             bh_id = r.json()[0]["id"]
             _as(test_doctor)

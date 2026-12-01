@@ -648,6 +648,10 @@ async def update_hospital_stay_report(
                     },
                     notes="Bulletin émis automatiquement à la clôture du séjour (rapport médical).",
                     alerte=sinistre.alerte,
+                    # Effet de la transmission du rapport par le médecin assigné —
+                    # pas une émission manuelle : le contrôle d'accès est
+                    # is_assigned_doctor ci-dessus, pas la matrice émetteur.
+                    enforce_roles=False,
                 )
             except ValueError as exc:
                 raise HTTPException(

@@ -128,19 +128,25 @@ def invoice_seq():
 
 
 class TestDecisionMedecinConseil:
-    def test_accord_emits_no_document_and_unlocks_bpcu(
+    def test_accord_emits_bpcu(
         self, db, test_user, test_product, test_hospital, test_doctor
     ):
-        """Étape 2a : l'accord n'émet aucun bon mais autorise l'émission du 111."""
+        """Étape 2a : l'accord émet immédiatement le bon 111 pour la clinique."""
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
 
         created = issue_decision_documents(db, sinistre, approve=True, actor=test_doctor, alerte=alerte)
         db.flush()
-        assert created == []
+        assert len(created) == 1
+        bpcu = created[0]
+        assert bpcu.document_type == "bpcu"
+        assert "-111-" in bpcu.numero
+        assert bpcu.validation_status == "non_requise"
+        assert bpcu.valid_until is not None
         assert sinistre.decision_mc == "accord"
         assert sinistre.decision_mc_by_id == test_doctor.id
-        assert "bpcu" in allowed_next_actions(sinistre)
+        assert "bpcu" not in allowed_next_actions(sinistre)
+        assert "bh" in allowed_next_actions(sinistre)
         assert "brpcu" not in allowed_next_actions(sinistre)
 
         # La décision ne se reprend pas.
@@ -174,8 +180,7 @@ class TestDecisionMedecinConseil:
         """Un bon 111 expiré ne compte plus comme document effectif."""
         sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
-        issue_decision_documents(db, sinistre, approve=True, actor=test_doctor, alerte=alerte)
-        bpcu = issue_care_document(db, sinistre, "bpcu", test_receptionist, alerte=alerte)[0]
+        bpcu = issue_decision_documents(db, sinistre, approve=True, actor=test_doctor, alerte=alerte)[0]
         db.flush()
         assert "bh" in allowed_next_actions(sinistre)
 

@@ -405,9 +405,9 @@ async def reorient_sinistre(
 ):
     """Réorientation (étape 4) : médecin-conseil / affaires médicales MHC.
 
-    Change la clinique et remet l'acceptation à zéro : le bon 111 émis pour
-    l'ancienne clinique est expiré — la nouvelle clinique devra accepter le
-    patient et émettre un nouveau bon 111 (l'accord du médecin-conseil reste).
+    Change la clinique : le bon 111 émis pour l'ancienne clinique est
+    invalidé et un nouveau bon 111 est réémis pour la nouvelle clinique
+    (l'accord du médecin-conseil est conservé — le bon naît de la décision).
     """
     if current_user.role not in REORIENTATION_ROLES and not current_user.is_superuser:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé au médecin-conseil ou aux affaires médicales MHC.")
@@ -444,6 +444,19 @@ async def reorient_sinistre(
     if stay is not None:
         stay.hospital_id = hospital.id
 
+    # Le bon 111 étant un effet de l'accord du médecin-conseil (inchangé), il
+    # est réémis pour la nouvelle clinique dès que l'ancien est invalidé.
+    if old_bpcu is not None and sinistre.decision_mc == "accord":
+        issue_care_document(
+            db,
+            sinistre,
+            MhcCareDocumentType.BPCU.value,
+            current_user,
+            notes=f"Bon 111 réémis pour {hospital.nom} après réorientation.",
+            alerte=sinistre.alerte,
+            enforce_roles=False,
+        )
+
     # Notifier l'agent d'accueil et l'agent médical de la nouvelle clinique.
     recipients = (
         db.query(User)
@@ -461,7 +474,7 @@ async def reorient_sinistre(
             user_id=u.id,
             type_notification="sinistre_reorientation",
             titre="Patient réorienté vers votre établissement",
-            message=f"Le dossier {sinistre_label} a été réorienté{origin}. Veuillez accepter le patient et émettre le bon 111.",
+            message=f"Le dossier {sinistre_label} a été réorienté{origin}. Un nouveau bon 111 a été émis pour votre établissement.",
             lien_relation_id=sinistre.id,
             lien_relation_type="sinistre",
         ))

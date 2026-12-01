@@ -288,8 +288,9 @@ def allowed_next_actions(sinistre: Sinistre) -> List[str]:
     effective = _effective(docs)
     actions = _compute_next(effective, sinistre.numero_sinistre)
 
-    # Étape 3 : le bon 111 n'est émis qu'après l'accord du médecin-conseil
-    # (l'accord n'émet aucun bon — il autorise l'acceptation du patient).
+    # Le bon 111 naît de l'accord du médecin-conseil (étape 2a). Il ne peut
+    # être (ré)émis manuellement qu'en présence de cet accord — p. ex. après
+    # expiration de la fenêtre de validité.
     if MhcCareDocumentType.BPCU.value in actions and getattr(sinistre, "decision_mc", None) != "accord":
         actions = [a for a in actions if a != MhcCareDocumentType.BPCU.value]
 
@@ -739,9 +740,8 @@ def issue_decision_documents(
 ) -> List[MhcCareDocument]:
     """Enregistre la décision de prise en charge du médecin-conseil (étapes 2a/2b).
 
-    - Accord : statut « Accord du médecin-conseil » — AUCUN bon n'est émis ;
-      le bon 111 sera émis par l'agent d'accueil de la clinique à
-      l'acceptation du patient (étape 3).
+    - Accord : le bon 111 (BPCU) est émis immédiatement — la prise en charge
+      en urgence naît de la décision médicale, pas de l'accueil clinique.
     - Refus : émission immédiate du bon 112 (BRPCU), dossier « Refusé — clos ».
     """
     if sinistre.decision_mc is not None:
@@ -765,6 +765,21 @@ def issue_decision_documents(
     sinistre.decision_mc = "accord" if approve else "refus"
     sinistre.decision_mc_by_id = actor.id if actor else None
     sinistre.decision_mc_at = _now()
+    if approve:
+        # Le 111 est émis APRÈS le marquage de la décision : l'accord est la
+        # condition de son émission (allowed_next_actions exige decision_mc =
+        # « accord »). Émis pour la clinique d'orientation, sans contrôle
+        # d'émetteur — c'est un effet de la décision, pas un acte clinique.
+        created = issue_care_document(
+            db,
+            sinistre,
+            MhcCareDocumentType.BPCU.value,
+            actor,
+            payload=payload,
+            notes=notes,
+            alerte=alerte,
+            enforce_roles=False,
+        )
     db.add(sinistre)
     return created
 

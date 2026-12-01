@@ -458,8 +458,8 @@ async def execute_action(alerte_id: int, payload: ActionRequest, db: Session = D
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
                                 detail="La prise en charge est réservée au pôle médical (médecin-conseil, agent médical)")
         # Accord de prise en charge (étape 2a) : statut « Accord du
-        # médecin-conseil », AUCUN bon émis — la clinique émet le bon 111 à
-        # l'acceptation du patient (étape 3).
+        # médecin-conseil » — le bon 111 est émis immédiatement pour la
+        # clinique d'orientation.
         if not sinistre:
             raise HTTPException(status_code=400, detail="Orientez d'abord l'alerte vers un établissement")
         if not sinistre.numero_sinistre:
@@ -481,7 +481,7 @@ async def execute_action(alerte_id: int, payload: ActionRequest, db: Session = D
             raise HTTPException(status_code=400, detail=str(exc))
         if alerte.statut not in {"cloturee"}:
             alerte.statut = "resolue"
-        label = "Accord de prise en charge enregistré"
+        label = "Accord de prise en charge — bon 111 émis"
         _log_event(db, alerte_id, "accord_prise_en_charge", label, current_user)
 
     elif payload.action == "hotel":
