@@ -553,6 +553,9 @@ class _NouvelleSouscriptionScreenState extends State<NouvelleSouscriptionScreen>
         courtierId: _canalDistribution == 'courtier' ? autoCourtierId : null,
         dureeJours: _voyageData?.dureeJours,
         age: age,
+        pieceType: _voyageData?.pieceType,
+        pieceNumero: _voyageData?.pieceNumero,
+        pieceExpiration: _voyageData?.pieceExpiration,
       );
       // La souscription existe : on transmet maintenant le questionnaire
       // médical (avec la photo e-carte du voyage) avant l'étape Paiement.

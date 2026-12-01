@@ -261,6 +261,18 @@ async def get_subscription_workflow_for_assureur(
             "validation_medicale": souscription.validation_medicale,
             "validation_technique": souscription.validation_technique,
             "validation_finale": souscription.validation_finale,
+            "piece_declaree_type": souscription.piece_declaree_type,
+            "piece_declaree_numero": souscription.piece_declaree_numero,
+            "piece_declaree_expiration": (
+                souscription.piece_declaree_expiration.isoformat()
+                if souscription.piece_declaree_expiration else None
+            ),
+            "piece_voyage_type": souscription.piece_voyage_type,
+            "piece_voyage_numero": souscription.piece_voyage_numero,
+            "piece_voyage_expiration": (
+                souscription.piece_voyage_expiration.isoformat()
+                if souscription.piece_voyage_expiration else None
+            ),
         },
         "assure": {
             "id": souscription.user.id if souscription.user else None,

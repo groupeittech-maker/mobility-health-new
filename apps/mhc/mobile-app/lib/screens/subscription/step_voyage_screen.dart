@@ -79,6 +79,9 @@ class VoyageFormData {
     this.documents,
     this.isChildOnly = false,
     this.ecartePhotoPath,
+    this.pieceType,
+    this.pieceNumero,
+    this.pieceExpiration,
   });
   final String titre;
   final String destination;
@@ -95,6 +98,11 @@ class VoyageFormData {
   final bool isChildOnly;
   /// Photo portrait pour l'e-carte (kit : distincte du document de voyage).
   final String? ecartePhotoPath;
+  /// Pièce de voyage déclarée par le souscripteur — comparée à la pièce
+  /// vérifiée eKYC et imprimée sur les bons/attestations.
+  final String? pieceType;
+  final String? pieceNumero;
+  final DateTime? pieceExpiration;
 }
 
 /// Étape 1 : Informations sur le voyage (destination, dates, transport, mineurs).
@@ -136,6 +144,10 @@ class _StepVoyageScreenState extends State<StepVoyageScreen> {
   final List<VoyageDocEntry> _documents = [];
   /// Photo portrait dédiée à l'e-carte (kit « Pièces justificatives »).
   String? _ecartePhotoPath;
+  /// Pièce de voyage déclarée du souscripteur (comparée à l'eKYC).
+  String _pieceType = 'PASSPORT';
+  String _pieceNumero = '';
+  DateTime? _pieceExpiration;
   List<DestinationCountryModel> _destinationCountries = const [];
   List<String> _countryOptionsFiltered = const [];
   List<DestinationCityModel> _destinationCities = const [];
@@ -803,6 +815,48 @@ class _StepVoyageScreenState extends State<StepVoyageScreen> {
               _buildEcartePhotoField(theme),
               const SizedBox(height: 12),
               _buildDocButtons(theme),
+              const SizedBox(height: 12),
+              // Numéro et expiration de la pièce déclarée — alimentent les
+              // bons/attestations émis et sont comparés à la lecture eKYC.
+              DropdownButtonFormField<String>(
+                initialValue: _pieceType,
+                decoration: MHSurfaceCard.input(labelText: 'Type de pièce *'),
+                items: const [
+                  DropdownMenuItem(value: 'PASSPORT', child: Text('Passeport')),
+                  DropdownMenuItem(value: 'NATIONAL_ID', child: Text('Carte nationale d\'identité')),
+                  DropdownMenuItem(value: 'NIU', child: Text('Carte NIU')),
+                ],
+                onChanged: (v) => setState(() => _pieceType = v ?? 'PASSPORT'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                decoration: MHSurfaceCard.input(labelText: 'Numéro de la pièce *'),
+                textCapitalization: TextCapitalization.characters,
+                onChanged: (v) => _pieceNumero = v,
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _pieceExpiration ?? DateTime.now().add(const Duration(days: 365 * 3)),
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 365 * 20)),
+                  );
+                  if (d != null && mounted) setState(() => _pieceExpiration = d);
+                },
+                child: InputDecorator(
+                  decoration: MHSurfaceCard.input(labelText: 'Date d\'expiration de la pièce *'),
+                  child: Text(
+                    _pieceExpiration != null
+                        ? '${_pieceExpiration!.day.toString().padLeft(2, '0')}/${_pieceExpiration!.month.toString().padLeft(2, '0')}/${_pieceExpiration!.year}'
+                        : 'Sélectionner',
+                    style: TextStyle(
+                      color: _pieceExpiration != null ? const Color(0xFF1E293B) : const Color(0xFF64748B),
+                    ),
+                  ),
+                ),
+              ),
               if (_documents.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 ..._documents.asMap().entries.map((e) {
@@ -967,6 +1021,29 @@ class _StepVoyageScreenState extends State<StepVoyageScreen> {
                       );
                       return;
                     }
+                    if (_pieceNumero.trim().isEmpty || _pieceExpiration == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Renseignez le numéro et la date d\'expiration de la pièce du souscripteur.',
+                          ),
+                          backgroundColor: AppColors.danger,
+                        ),
+                      );
+                      return;
+                    }
+                    final nowDate = DateTime.now();
+                    if (_pieceExpiration!.isBefore(DateTime(nowDate.year, nowDate.month, nowDate.day))) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'La pièce déclarée est expirée : présentez un document en cours de validité.',
+                          ),
+                          backgroundColor: AppColors.danger,
+                        ),
+                      );
+                      return;
+                    }
                     if (_ecartePhotoPath == null || _ecartePhotoPath!.isEmpty) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -1016,6 +1093,9 @@ class _StepVoyageScreenState extends State<StepVoyageScreen> {
                                   _enfantsVoyageurs.first.photoPasseportPath)
                               : null)
                           : _ecartePhotoPath,
+                      pieceType: _pieceType,
+                      pieceNumero: _pieceNumero.trim(),
+                      pieceExpiration: _pieceExpiration,
                     ));
                   },
                   style: ElevatedButton.styleFrom(

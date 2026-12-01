@@ -196,6 +196,10 @@ class SubscriptionsService {
     String? zoneCode,
     int? dureeJours,
     int? age,
+    // Pièce de voyage déclarée à la souscription (comparée à la pièce eKYC).
+    String? pieceType,
+    String? pieceNumero,
+    DateTime? pieceExpiration,
   }) async {
     final body = <String, dynamic>{
       'produit_assurance_id': produitAssuranceId,
@@ -208,6 +212,10 @@ class SubscriptionsService {
       if (zoneCode != null) 'zone_code': zoneCode,
       if (dureeJours != null) 'duree_jours': dureeJours,
       if (age != null) 'age': age,
+      if (pieceType != null) 'piece_type': pieceType,
+      if (pieceNumero != null) 'piece_numero': pieceNumero,
+      if (pieceExpiration != null)
+        'piece_expiration': pieceExpiration.toIso8601String().substring(0, 10),
     };
     final data = await _api.post<Map<String, dynamic>>(
       '/subscriptions/start',

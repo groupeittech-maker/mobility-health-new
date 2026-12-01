@@ -165,11 +165,43 @@
             ? `${fmtDate(ws.date_debut)} → ${fmtDate(ws.date_fin)}`
             : null;
 
+        const PIECE_LABELS = {
+            PASSPORT: 'Passeport',
+            NATIONAL_ID: "Carte nationale d'identité",
+            NIU: 'Carte NIU',
+        };
+        const pieceExpired = ws.piece_voyage_expiration
+            ? new Date(ws.piece_voyage_expiration) < new Date(new Date().toDateString())
+            : false;
+        const normPiece = (v) => (v || '').replace(/\s+/g, '').toUpperCase();
+        const pieceDivergent = Boolean(
+            normPiece(ws.piece_declaree_numero) && normPiece(ws.piece_voyage_numero)
+            && normPiece(ws.piece_declaree_numero) !== normPiece(ws.piece_voyage_numero)
+        );
+        const pieceExpirationRow = ws.piece_voyage_expiration
+            ? `<div class="dossier-field"><span>Expiration</span><strong>${esc(fmtDate(ws.piece_voyage_expiration))}` +
+              `${pieceExpired ? ' <span class="pill pill-danger">Expirée</span>' : ''}</strong></div>`
+            : '';
+        const pieceNumeroRow = ws.piece_voyage_numero
+            ? `<div class="dossier-field"><span>Numéro</span><strong>${esc(String(ws.piece_voyage_numero))}` +
+              `${pieceDivergent ? ' <span class="pill pill-danger">Divergent</span>' : ''}</strong></div>`
+            : row('Numéro', ws.piece_declaree_numero);
+        const pieceCard = (ws.piece_voyage_numero || ws.piece_declaree_numero)
+            ? card('Pièce de voyage',
+                row('Type', PIECE_LABELS[ws.piece_voyage_type || ws.piece_declaree_type]
+                    || ws.piece_voyage_type || ws.piece_declaree_type) +
+                (ws.piece_declaree_numero && ws.piece_voyage_numero
+                    ? row('Déclaré', ws.piece_declaree_numero) + pieceNumeroRow
+                    : pieceNumeroRow) +
+                pieceExpirationRow)
+            : '';
+
         const grid = `<div class="dossier-grid">
             ${card('Assuré',
                 row('Nom', assureInfos.full_name) +
                 row('Email', assureInfos.email) +
                 row('Téléphone', assureInfos.telephone))}
+            ${pieceCard}
             ${card('Souscription',
                 row('Produit', (workflow.produit || {}).nom || (subscription.produit_assurance || {}).nom) +
                 row('Statut', ws.statut || subscription.statut) +

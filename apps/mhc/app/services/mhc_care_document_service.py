@@ -352,7 +352,11 @@ def _build_party_snapshot(sinistre: Sinistre) -> Dict[str, Any]:
             "date_naissance": str(getattr(user, "date_naissance", "") or ""),
             "genre": getattr(user, "sexe", None),
             "nationalite": getattr(user, "nationalite", None),
-            "passeport": getattr(user, "numero_passeport", None),
+            "passeport": (
+                getattr(souscription, "piece_voyage_numero", None)
+                or getattr(souscription, "piece_declaree_numero", None)
+                or getattr(user, "numero_passeport", None)
+            ),
             "pays_residence": getattr(user, "pays_residence", None),
             "telephone": getattr(user, "telephone", None),
             "email": getattr(user, "email", None),

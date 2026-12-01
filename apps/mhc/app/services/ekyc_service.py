@@ -35,6 +35,14 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _norm_piece_numero(value: str | None) -> str | None:
+    """Normalise un numéro de pièce pour la comparaison déclaré ↔ vérifié eKYC."""
+    if not value:
+        return None
+    normalized = "".join(str(value).split()).upper()
+    return normalized or None
+
+
 def create_session(
     db: Session,
     *,
@@ -191,8 +199,34 @@ def identity_cleared(db: Session, souscription: Souscription) -> tuple[bool, Eky
     )
     if latest is None:
         return False, None
+    def _naive(value: datetime | None) -> datetime | None:
+        return value.replace(tzinfo=None) if value is not None and value.tzinfo else value
+
     if latest.status == "VERIFIED":
-        return True, latest
+        # La pièce vérifiée doit être utilisable : en cours de validité et
+        # conforme au numéro déclaré à la souscription.
+        piece_problem = (
+            souscription.piece_voyage_expiration is not None
+            and souscription.piece_voyage_expiration < _now().date()
+        )
+        declared = _norm_piece_numero(souscription.piece_declaree_numero)
+        verified = _norm_piece_numero(souscription.piece_voyage_numero)
+        if declared and verified and declared != verified:
+            piece_problem = True
+        if not piece_problem:
+            return True, latest
+        # Pièce expirée ou divergente : la revue production peut lever le
+        # blocage par une approbation humaine postérieure au verdict.
+        verdict_at = _naive(latest.processed_at or latest.created_at)
+        approved_at_naive = _naive(souscription.validation_technique_date)
+        if (
+            souscription.validation_technique == "approved"
+            and souscription.validation_technique_par is not None
+            and approved_at_naive is not None
+            and (verdict_at is None or approved_at_naive >= verdict_at)
+        ):
+            return True, latest
+        return False, latest
     approved_at = souscription.validation_technique_date
     if (
         souscription.validation_technique == "approved"
@@ -207,9 +241,6 @@ def identity_cleared(db: Session, souscription: Souscription) -> tuple[bool, Eky
             )
             .all()
         )
-
-        def _naive(value: datetime | None) -> datetime | None:
-            return value.replace(tzinfo=None) if value is not None and value.tzinfo else value
 
         limit = _naive(approved_at)
         if failed and all((_naive(s.created_at) or limit) <= limit for s in failed):
@@ -315,6 +346,24 @@ def _apply_result(
 
     if session.souscription_id:
         souscription = db.get(Souscription, session.souscription_id)
+        if souscription and result.identity:
+            # Pièce de voyage vérifiée : le dossier porte le numéro et
+            # l'expiration lus par eKYC (passport / CNI / NIU). Une pièce
+            # déjà expirée ne devrait jamais arriver jusqu'ici — le moteur
+            # eKYC la rejette à la capture — mais on garde la garde.
+            identity = result.identity
+            if identity.document_type:
+                souscription.piece_voyage_type = identity.document_type
+            if identity.document_number:
+                souscription.piece_voyage_numero = identity.document_number
+            if identity.expiry_date:
+                try:
+                    souscription.piece_voyage_expiration = datetime.fromisoformat(
+                        identity.expiry_date
+                    ).date()
+                except ValueError:
+                    pass
+            db.flush()
         if (
             souscription
             and result.status in ("REJECTED", "REVIEW")
@@ -330,7 +379,41 @@ def _apply_result(
                 f"{_EKYC_REVIEW_NOTE_PREFIX} {result.status} : revue manuelle requise"
             )
             db.flush()
-        if souscription and result.is_verified:
+        piece_expired = (
+            souscription is not None
+            and souscription.piece_voyage_expiration is not None
+            and souscription.piece_voyage_expiration < _now().date()
+        )
+        declared_numero = (
+            _norm_piece_numero(souscription.piece_declaree_numero)
+            if souscription is not None else None
+        )
+        verified_numero = (
+            _norm_piece_numero(souscription.piece_voyage_numero)
+            if souscription is not None else None
+        )
+        piece_divergent = bool(
+            declared_numero and verified_numero and declared_numero != verified_numero
+        )
+        if souscription and result.is_verified and (piece_expired or piece_divergent):
+            # La pièce vérifiée ne correspond pas au dossier : expirée, ou
+            # numéro différent de celui déclaré à la souscription. Traité
+            # comme un échec — le voyageur refait la vérification avec la
+            # bonne pièce, ou la production tranche la divergence.
+            motif = (
+                "pièce de voyage expirée"
+                if piece_expired
+                else "numéro de pièce divergent entre la souscription et la vérification"
+            )
+            if souscription.statut != StatutSouscription.EN_ATTENTE_VALIDATION:
+                souscription.statut = StatutSouscription.EN_ATTENTE_VALIDATION
+            souscription.validation_technique = "pending"
+            souscription.validation_technique_notes = (
+                f"{_EKYC_REVIEW_NOTE_PREFIX} {motif} : "
+                "nouvelle vérification eKYC requise"
+            )
+            db.flush()
+        elif souscription and result.is_verified:
             # Si la souscription est en attente de validation eKYC, on marque la
             # vérification d'identité comme terminée. La validation finale reste
             # déclenchée par les agents de production.

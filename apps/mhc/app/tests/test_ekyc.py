@@ -201,3 +201,205 @@ class TestEkycSubscriptionFlow:
         db.refresh(session)
         assert session.status == "VERIFIED"
         assert ekyc_service.identity_cleared(db, sous)[0] is True
+
+    def test_valid_piece_populates_souscription_and_clears(
+        self, db, test_user, test_product, monkeypatch
+    ):
+        """Verdict VERIFIED avec pièce en cours de validité : type, numéro et
+        expiration sont stockés sur la souscription et la clearance passe."""
+        from app.integrations.ekyc.schemas import EkycIdentity
+
+        sous = _approved_sous(db, test_user, test_product, monkeypatch, "K-OK")
+        session = db.query(EkycSession).filter_by(session_id="K-OK").one()
+        result = EkycResultResponse(
+            session_id="K-OK",
+            flow="TRAVEL_INSURANCE",
+            status="VERIFIED",
+            identity=EkycIdentity(
+                document_type="NIU",
+                document_number="M061234567890L",
+                expiry_date="2030-12-31",
+            ),
+        )
+        session.status = "VERIFIED"  # posé par _update_session dans le flux réel
+        ekyc_service._apply_result(db, session, result)
+        db.commit()
+        db.refresh(sous)
+        assert sous.piece_voyage_type == "NIU"
+        assert sous.piece_voyage_numero == "M061234567890L"
+        assert str(sous.piece_voyage_expiration) == "2030-12-31"
+        assert sous.validation_technique == "approved"
+        assert ekyc_service.identity_cleared(db, sous)[0] is True
+
+    def test_expired_piece_blocks_payment_and_requires_new_check(
+        self, db, test_user, test_product, monkeypatch
+    ):
+        """Une pièce expirée au verdict VERIFIED invalide la clearance : le
+        voyageur est invité à refaire la vérification avec une autre pièce."""
+        from app.integrations.ekyc.schemas import EkycIdentity
+
+        sous = _approved_sous(db, test_user, test_product, monkeypatch, "K-EXP")
+        session = db.query(EkycSession).filter_by(session_id="K-EXP").one()
+        result = EkycResultResponse(
+            session_id="K-EXP",
+            flow="TRAVEL_INSURANCE",
+            status="VERIFIED",
+            identity=EkycIdentity(
+                document_type="PASSPORT",
+                document_number="X123456",
+                expiry_date="2020-01-01",
+            ),
+        )
+        session.status = "VERIFIED"  # posé par _update_session dans le flux réel
+        ekyc_service._apply_result(db, session, result)
+        db.commit()
+        db.refresh(sous)
+        assert sous.piece_voyage_numero == "X123456"
+        assert sous.validation_technique == "pending"
+        assert "expirée" in (sous.validation_technique_notes or "")
+        assert ekyc_service.identity_cleared(db, sous)[0] is False
+
+    def test_declared_piece_stored_on_subscription(
+        self, client, db, test_user, test_product, auth_headers, monkeypatch
+    ):
+        """La pièce déclarée à /subscriptions/start est stockée sur la souscription."""
+        product = test_product(db, code="PIECE-OK", nom="Produit Pièce")
+        r = client.post(
+            "/api/v1/subscriptions/start",
+            json={
+                "produit_assurance_id": product.id,
+                "piece_type": "PASSPORT",
+                "piece_numero": "CM-123456",
+                "piece_expiration": "2030-06-30",
+            },
+            headers=auth_headers,
+        )
+        assert r.status_code == 201
+        from app.models.souscription import Souscription
+
+        sous = db.query(Souscription).filter_by(id=r.json()["id"]).one()
+        assert sous.piece_declaree_type == "PASSPORT"
+        assert sous.piece_declaree_numero == "CM-123456"
+        assert str(sous.piece_declaree_expiration) == "2030-06-30"
+
+    def test_start_rejects_expired_declared_piece(
+        self, client, db, test_user, test_product, auth_headers
+    ):
+        """Une pièce déclarée déjà expirée est refusée à la souscription."""
+        product = test_product(db, code="PIECE-KO", nom="Produit Pièce KO")
+        r = client.post(
+            "/api/v1/subscriptions/start",
+            json={
+                "produit_assurance_id": product.id,
+                "piece_type": "PASSPORT",
+                "piece_numero": "CM-000000",
+                "piece_expiration": "2020-01-01",
+            },
+            headers=auth_headers,
+        )
+        assert r.status_code == 400
+        assert "expir" in r.json()["detail"].lower()
+
+    def test_divergent_piece_goes_to_review_and_blocks_payment(
+        self, db, test_user, test_product, monkeypatch
+    ):
+        """Numéro déclaré ≠ numéro vérifié eKYC → revue production, paiement bloqué."""
+        from app.integrations.ekyc.schemas import EkycIdentity
+
+        sous = _approved_sous(db, test_user, test_product, monkeypatch, "K-DIV")
+        sous.piece_declaree_numero = "CM-111111"
+        db.commit()
+        session = db.query(EkycSession).filter_by(session_id="K-DIV").one()
+        session.status = "VERIFIED"  # posé par _update_session dans le flux réel
+        ekyc_service._apply_result(
+            db,
+            session,
+            EkycResultResponse(
+                session_id="K-DIV",
+                flow="TRAVEL_INSURANCE",
+                status="VERIFIED",
+                identity=EkycIdentity(
+                    document_type="PASSPORT",
+                    document_number="CM-999999",
+                    expiry_date="2030-12-31",
+                ),
+            ),
+        )
+        db.commit()
+        db.refresh(sous)
+        assert sous.piece_voyage_numero == "CM-999999"
+        assert sous.statut == StatutSouscription.EN_ATTENTE_VALIDATION
+        assert sous.validation_technique == "pending"
+        assert "divergent" in (sous.validation_technique_notes or "")
+        assert ekyc_service.identity_cleared(db, sous)[0] is False
+
+        # La revue production peut lever le blocage (approbation humaine).
+        SubscriptionDecisionEngine.record_review(db, sous, "production", True, test_user.id)
+        db.commit()
+        db.refresh(sous)
+        assert ekyc_service.identity_cleared(db, sous)[0] is True
+
+    def test_matching_piece_is_cleared(
+        self, db, test_user, test_product, monkeypatch
+    ):
+        """Numéro déclaré = numéro vérifié (espaces/casse ignorés) → clearance."""
+        from app.integrations.ekyc.schemas import EkycIdentity
+
+        sous = _approved_sous(db, test_user, test_product, monkeypatch, "K-MATCH")
+        sous.piece_declaree_numero = "cm 123456"
+        db.commit()
+        session = db.query(EkycSession).filter_by(session_id="K-MATCH").one()
+        session.status = "VERIFIED"
+        ekyc_service._apply_result(
+            db,
+            session,
+            EkycResultResponse(
+                session_id="K-MATCH",
+                flow="TRAVEL_INSURANCE",
+                status="VERIFIED",
+                identity=EkycIdentity(
+                    document_type="PASSPORT",
+                    document_number="CM123456",
+                    expiry_date="2030-12-31",
+                ),
+            ),
+        )
+        db.commit()
+        db.refresh(sous)
+        assert sous.validation_technique == "approved"
+        assert ekyc_service.identity_cleared(db, sous)[0] is True
+
+    def test_start_requires_piece_for_voyage_subscription(
+        self, client, db, test_user, test_product, test_project, auth_headers
+    ):
+        """projet_voyage_id sans pièce déclarée → 400 ; avec pièce complète → 201."""
+        product = test_product(db, code="PIECE-REQ", nom="Produit Requis")
+        project = test_project(db)
+        r = client.post(
+            "/api/v1/subscriptions/start",
+            json={
+                "produit_assurance_id": product.id,
+                "projet_voyage_id": project.id,
+            },
+            headers=auth_headers,
+        )
+        assert r.status_code == 400
+        assert "pièce" in r.json()["detail"].lower()
+
+        r = client.post(
+            "/api/v1/subscriptions/start",
+            json={
+                "produit_assurance_id": product.id,
+                "projet_voyage_id": project.id,
+                "piece_type": "NATIONAL_ID",
+                "piece_numero": "CNI-778899",
+                "piece_expiration": "2031-01-15",
+            },
+            headers=auth_headers,
+        )
+        assert r.status_code == 201
+        from app.models.souscription import Souscription
+
+        sous = db.query(Souscription).filter_by(id=r.json()["id"]).one()
+        assert sous.piece_declaree_type == "NATIONAL_ID"
+        assert sous.piece_declaree_numero == "CNI-778899"

@@ -715,6 +715,26 @@ class AttestationService:
             "profession": personal.get("profession") or personal.get("occupation") or personal.get("metier") or "",
         }
         
+        # Pièce du voyageur : la pièce vérifiée eKYC fait foi, sinon la pièce
+        # déclarée à la souscription — les deux priment sur le questionnaire
+        # pour un voyageur = souscripteur (jamais pour un tiers, dont la
+        # pièce reste celle du questionnaire).
+        if not is_tier_subscription:
+            if not traveler_info.get("passportNumber"):
+                traveler_info["passportNumber"] = (
+                    souscription.piece_voyage_numero
+                    or souscription.piece_declaree_numero
+                    or ""
+                )
+            if not traveler_info.get("passportExpiryDate"):
+                expiry = (
+                    souscription.piece_voyage_expiration
+                    or souscription.piece_declaree_expiration
+                )
+                traveler_info["passportExpiryDate"] = (
+                    expiry.isoformat() if expiry else ""
+                )
+
         # Si c'est une souscription pour un tiers, vérifier si on a les informations
         if is_tier_subscription:
             # Si fullName est vide dans le questionnaire, utiliser les informations depuis les notes

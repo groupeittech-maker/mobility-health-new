@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Numeric, DateTime, ForeignKey, Text, JSON
+from sqlalchemy import Column, Integer, String, Numeric, Date, DateTime, ForeignKey, Text, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.types import TypeDecorator
 from app.core.database import Base
@@ -81,6 +81,18 @@ class Souscription(Base, TimestampMixin):
     info_rappel_envoye_at = Column(DateTime, nullable=True)
     info_reponse = Column(Text, nullable=True)
     info_reponse_at = Column(DateTime, nullable=True)
+
+    # Pièce de voyage déclarée par le voyageur à la souscription
+    # (PASSPORT / NATIONAL_ID / NIU) — comparée à la pièce vérifiée eKYC.
+    piece_declaree_type = Column(String(30), nullable=True)
+    piece_declaree_numero = Column(String(60), nullable=True)
+    piece_declaree_expiration = Column(Date, nullable=True)
+
+    # Pièce de voyage vérifiée eKYC (PASSPORT / NATIONAL_ID / NIU) — alimentée
+    # à la réception du verdict de vérification d'identité.
+    piece_voyage_type = Column(String(30), nullable=True)
+    piece_voyage_numero = Column(String(60), nullable=True)
+    piece_voyage_expiration = Column(Date, nullable=True)
     
     # Relations
     user = relationship("User", foreign_keys=[user_id], back_populates="souscriptions")

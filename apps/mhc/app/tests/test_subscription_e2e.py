@@ -53,6 +53,9 @@ class TestSubscriptionE2E:
             json={
                 "produit_assurance_id": product.id,
                 "projet_voyage_id": project_id,
+                "piece_type": "PASSPORT",
+                "piece_numero": "E2E-123456",
+                "piece_expiration": "2030-06-30",
                 "notes": "E2E test subscription"
             },
             headers=auth_headers

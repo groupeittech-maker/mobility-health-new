@@ -112,6 +112,14 @@ class AttestationReviewItem(BaseModel):
     client_nationalite: Optional[str] = None
     client_numero_passeport: Optional[str] = None
     client_validite_passeport: Optional[date] = None
+    # Pièce de voyage déclarée à la souscription puis vérifiée eKYC
+    # (PASSPORT / NATIONAL_ID / NIU)
+    piece_declaree_type: Optional[str] = None
+    piece_declaree_numero: Optional[str] = None
+    piece_declaree_expiration: Optional[date] = None
+    piece_voyage_type: Optional[str] = None
+    piece_voyage_numero: Optional[str] = None
+    piece_voyage_expiration: Optional[date] = None
     client_pays_residence: Optional[str] = None
     client_contact_urgence: Optional[str] = None
     # Données médicales depuis l'inscription (complétées par le questionnaire médical)

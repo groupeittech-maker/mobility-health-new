@@ -593,6 +593,23 @@
             showMessage('Veuillez joindre la pièce d\'identité du souscripteur (passeport ou carte d\'identité).', 'error');
             return;
         }
+        // Numéro et expiration de la pièce déclarée — ils alimentent les bons
+        // et attestations émis, puis sont comparés à la lecture eKYC.
+        const pieceNumero = ($('subPieceNumero').value || '').trim();
+        const pieceExpiration = $('subPieceExpiration').value;
+        if (!pieceNumero || !pieceExpiration) {
+            showMessage('Renseignez le numéro et la date d\'expiration de la pièce d\'identité du souscripteur.', 'error');
+            return;
+        }
+        if (new Date(pieceExpiration) < new Date(new Date().toDateString())) {
+            showMessage('La pièce d\'identité déclarée est expirée : présentez un document en cours de validité.', 'error');
+            return;
+        }
+        state.pieceDeclaree = {
+            type: $('subPieceType').value,
+            numero: pieceNumero,
+            expiration: pieceExpiration,
+        };
         const btn = $('voyageContinueBtn');
         btn.disabled = true;
         btn.textContent = 'Enregistrement en cours...';
@@ -944,6 +961,11 @@
                     courtier_id: courtierId,
                     duree_jours: state.voyageData?.dureeJours,
                     age: age,
+                    ...(state.pieceDeclaree ? {
+                        piece_type: state.pieceDeclaree.type,
+                        piece_numero: state.pieceDeclaree.numero,
+                        piece_expiration: state.pieceDeclaree.expiration,
+                    } : {}),
                     ...(state.forUserId ? { user_id: state.forUserId } : {}),
                 }),
             });

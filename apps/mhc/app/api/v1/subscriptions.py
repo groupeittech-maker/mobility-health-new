@@ -124,6 +124,11 @@ class SouscriptionStartRequest(BaseModel):
     age: Optional[int] = None  # Si absent, calculé depuis l'utilisateur cible (date_naissance)
     canal_distribution: Optional[str] = "assureur"  # assureur | courtier
     courtier_id: Optional[int] = None
+    # Pièce de voyage déclarée par le voyageur (comparée ensuite à la pièce
+    # vérifiée eKYC) — vocabulaire eKYC : PASSPORT | NATIONAL_ID | NIU.
+    piece_type: Optional[str] = None
+    piece_numero: Optional[str] = None
+    piece_expiration: Optional[date] = None
 
 
 class ClientSearchItem(BaseModel):
@@ -207,6 +212,17 @@ async def start_subscription(
     Si user_id est fourni, permet de souscrire pour un tiers (nécessite les permissions ADMIN ou PRODUCTION_AGENT).
     Sinon, la souscription est créée pour l'utilisateur connecté.
     """
+    # Pièce de voyage déclarée : une pièce déjà expirée est refusée dès la
+    # souscription — le voyageur doit en présenter une en cours de validité.
+    if (
+        subscription_data.piece_expiration is not None
+        and subscription_data.piece_expiration < date.today()
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La pièce de voyage déclarée est expirée : présentez un document en cours de validité.",
+        )
+
     # Déterminer l'utilisateur pour qui on souscrit
     target_user_id = subscription_data.user_id if subscription_data.user_id else current_user.id
     
@@ -293,7 +309,20 @@ async def start_subscription(
                 f"Projet de voyage {projet.id} appartient à l'utilisateur {projet.user_id} "
                 f"mais souscription créée pour l'utilisateur {target_user_id} par {current_user.id}"
             )
-    
+
+        # Pièce de voyage déclarée : obligatoire pour une souscription voyage —
+        # elle alimente les bons/attestations et sert de référence à la
+        # vérification eKYC.
+        if not (
+            subscription_data.piece_type
+            and (subscription_data.piece_numero or "").strip()
+            and subscription_data.piece_expiration
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="La pièce de voyage (type, numéro et date d'expiration) est obligatoire pour une souscription voyage.",
+            )
+
     # Âge : depuis la requête ou l'utilisateur cible (date_naissance)
     target_user = db.query(User).filter(User.id == target_user_id).first()
     age = subscription_data.age
@@ -376,6 +405,13 @@ async def start_subscription(
         souscription_kwargs["courtier_id"] = selected_courtier_id
     else:
         logger.warning("Souscription.courtier_id absent sur le modèle chargé; valeur ignorée.")
+    # Pièce de voyage déclarée à la souscription (comparée à la pièce eKYC au verdict).
+    if hasattr(Souscription, "piece_declaree_numero"):
+        souscription_kwargs["piece_declaree_type"] = subscription_data.piece_type
+        souscription_kwargs["piece_declaree_numero"] = (
+            (subscription_data.piece_numero or "").strip() or None
+        )
+        souscription_kwargs["piece_declaree_expiration"] = subscription_data.piece_expiration
 
     # Créer la souscription
     souscription = Souscription(**souscription_kwargs)
