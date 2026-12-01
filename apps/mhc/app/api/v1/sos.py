@@ -605,6 +605,56 @@ def _alerte_en_cours(db: Session, user_id: int) -> Optional[Alerte]:
     )
 
 
+def _select_souscription_pour_sos(db: Session, user_id: int) -> Optional[Souscription]:
+    """Choisit la souscription à utiliser pour un SOS.
+
+    Ordre de préférence :
+    1. couverture en cours (début passé, fin pas dépassée) avec attestation
+       définitive valide ;
+    2. couverture en cours sans attestation définitive ;
+    3. n'importe quelle souscription active (la plus récente), pour que les
+       contrôles suivants produisent le bon message (couverture pas commencée,
+       attestation manquante…).
+
+    À création égale, la plus récente d'abord.
+    """
+    actives = (
+        db.query(Souscription)
+        .filter(Souscription.user_id == user_id, Souscription.statut == "active")
+        .order_by(Souscription.created_at.desc())
+        .all()
+    )
+    if not actives:
+        return None
+
+    today = datetime.utcnow().date()
+    attested_ids = {
+        row[0]
+        for row in db.query(Attestation.souscription_id)
+        .filter(
+            Attestation.souscription_id.in_([s.id for s in actives]),
+            Attestation.type_attestation == "definitive",
+            Attestation.est_valide == True,
+        )
+        .all()
+    }
+
+    def en_couverture(s: Souscription) -> bool:
+        if s.date_debut and s.date_debut.date() > today:
+            return False
+        if s.date_fin and s.date_fin.date() < today:
+            return False
+        return True
+
+    en_cours = [s for s in actives if en_couverture(s)]
+    for s in en_cours:
+        if s.id in attested_ids:
+            return s
+    if en_cours:
+        return en_cours[0]
+    return actives[0]
+
+
 @router.post("/trigger", response_model=AlerteResponse, status_code=status.HTTP_201_CREATED)
 async def trigger_sos(
     alerte_data: AlerteCreate,
@@ -625,12 +675,12 @@ async def trigger_sos(
             Souscription.statut == "active"
         ).first()
     else:
-        # Chercher une souscription active pour l'utilisateur
-        souscription = db.query(Souscription).filter(
-            Souscription.user_id == current_user.id,
-            Souscription.statut == "active"
-        ).order_by(Souscription.created_at.desc()).first()
-    
+        # Chercher une souscription active pour l'utilisateur, en préférant
+        # celles dont la couverture est en cours : la plus récente peut être
+        # un renouvellement pas encore commencé, qui ne doit pas masquer une
+        # police actuellement valable.
+        souscription = _select_souscription_pour_sos(db, current_user.id)
+
     if not souscription:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1516,12 +1566,7 @@ async def search_assures(
     )
     results = []
     for u in users:
-        souscription = (
-            db.query(Souscription)
-            .filter(Souscription.user_id == u.id, Souscription.statut == "active")
-            .order_by(Souscription.created_at.desc())
-            .first()
-        )
+        souscription = _select_souscription_pour_sos(db, u.id)
         results.append({
             "id": u.id,
             "nom": u.full_name or u.username or u.email,
@@ -1562,12 +1607,7 @@ async def declaration_manuelle(
     if not assure:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assuré introuvable.")
 
-    souscription = (
-        db.query(Souscription)
-        .filter(Souscription.user_id == assure.id, Souscription.statut == "active")
-        .order_by(Souscription.created_at.desc())
-        .first()
-    )
+    souscription = _select_souscription_pour_sos(db, assure.id)
     if not souscription:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

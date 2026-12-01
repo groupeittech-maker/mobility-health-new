@@ -325,6 +325,24 @@ class TestSos:
         assert r.status_code == 400
         assert "pas encore commencé" in r.json()["detail"]
 
+    def test_sos_prefers_in_coverage_subscription_without_explicit_id(self, client, db, test_user, test_product, test_hospital, auth_headers):
+        # Police en cours de couverture, créée en premier.
+        current = _subscription(db, test_user, test_product, start=-1, end=20, code="CUR")
+        self._with_attestation(db, current)
+        # Renouvellement créé ensuite, couverture pas encore commencée : il ne
+        # doit pas masquer la police en cours lors d'un SOS sans souscription_id.
+        _subscription(db, test_user, test_product, start=5, end=35, code="FUT")
+        r = client.post("/api/v1/sos/trigger", json={"latitude": 3.8, "longitude": 11.5}, headers=auth_headers)
+        assert r.status_code == 201, r.text
+        assert r.json()["souscription_id"] == current.id
+
+    def test_sos_without_id_reports_not_started_when_only_future_coverage(self, client, db, test_user, test_product, auth_headers):
+        future = _subscription(db, test_user, test_product, start=5, end=20, code="ONLYFUT")
+        self._with_attestation(db, future)
+        r = client.post("/api/v1/sos/trigger", json={"latitude": 3.8, "longitude": 11.5}, headers=auth_headers)
+        assert r.status_code == 400
+        assert "pas encore commencé" in r.json()["detail"]
+
 
 # ---------------------------------------------------------------------------
 # §8.1 Réclamations
