@@ -183,7 +183,7 @@ class _EkycVerificationScreenState extends State<EkycVerificationScreen>
         ),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
-          if (status.status == 'EXPIRED')
+          if (status.status == 'EXPIRED' || status.status == 'REJECTED')
             TextButton(
               onPressed: () {
                 Navigator.of(ctx).pop();

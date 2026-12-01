@@ -83,6 +83,14 @@ class _StepPaiementScreenState extends State<StepPaiementScreen> {
   String _dossierState = 'to_submit';
   List<String> _decisionReasons = const [];
 
+  /// Vérification d'identité (souscriptions voyage) : statut de la dernière
+  /// session eKYC. Le paiement est bloqué tant qu'elle n'est pas VERIFIED —
+  /// l'écran propose alors de (re)lancer la vérification au lieu de laisser
+  /// l'utilisateur sans recours devant un simple message d'erreur.
+  String? _ekycStatus;
+  bool _ekycIsVerified = false;
+  bool _isVoyage = false;
+
   /// Retour à l'accueil. L'écran peut avoir été ouvert par Navigator.push
   /// (reprise d'une souscription depuis le tableau de bord, l'historique ou
   /// la liste filtrée) : context.go() naviguerait sous la route impérative,
@@ -120,6 +128,20 @@ class _StepPaiementScreenState extends State<StepPaiementScreen> {
       final sub = await _subscriptionsService.getSubscription(widget.subscriptionId);
       if (!mounted) return;
       final previous = _dossierState;
+      String? ekycStatus;
+      var ekycIsVerified = false;
+      if (sub.projetVoyageId != null) {
+        try {
+          final ekyc = await EkycSessionService.instance
+              .getLatestForSouscription(widget.subscriptionId);
+          ekycStatus = ekyc?.status.toUpperCase();
+          ekycIsVerified = ekyc != null &&
+              (ekycStatus == 'VERIFIED' || ekyc.isVerified);
+        } catch (_) {
+          // Statut eKYC illisible : le pré-contrôle de _payNow tranchera.
+        }
+      }
+      if (!mounted) return;
       setState(() {
         if (sub.statut == 'en_attente_paiement') {
           _dossierState = 'approved';
@@ -128,6 +150,9 @@ class _StepPaiementScreenState extends State<StepPaiementScreen> {
         } else if (sub.statut == 'refusee') {
           _dossierState = 'refused';
         }
+        _isVoyage = sub.projetVoyageId != null;
+        _ekycStatus = ekycStatus;
+        _ekycIsVerified = ekycIsVerified;
       });
       widget.onDossierStateChanged?.call(_dossierState);
       if (showFeedback && _dossierState == 'in_review' && previous == 'in_review') {
@@ -464,6 +489,7 @@ class _StepPaiementScreenState extends State<StepPaiementScreen> {
             const SizedBox(height: 16),
             if (_dossierState == 'in_review') _buildReviewNotice(),
             if (_dossierState == 'refused') _buildRefusedNotice(),
+            if (_isVoyage && !_ekycIsVerified) _buildEkycNotice(),
             if (_dossierState == 'to_submit')
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -783,6 +809,111 @@ class _StepPaiementScreenState extends State<StepPaiementScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Carte vérification d'identité : visible tant qu'elle n'est pas validée.
+  /// REJECTED/EXPIRED/absente → bouton pour (re)lancer le parcours eKYC ;
+  /// REVIEW → simple attente ; en cours → possibilité de reprendre.
+  Widget _buildEkycNotice() {
+    final st = _ekycStatus;
+    final inReview = st == 'REVIEW';
+    final inProgress = st == 'CREATED' || st == 'IN_PROGRESS' || st == 'PROCESSING';
+    final title = inReview
+        ? 'Vérification d\'identité en cours d\'analyse'
+        : inProgress
+            ? 'Vérification d\'identité en cours'
+            : (st == 'REJECTED' || st == 'EXPIRED')
+                ? 'Vérification d\'identité échouée ou expirée'
+                : 'Vérification d\'identité requise';
+    final message = inReview
+        ? 'Votre identité est en cours de revue par nos équipes. '
+            'Vous pourrez payer dès qu\'elle sera validée.'
+        : inProgress
+            ? 'Votre vérification a été commencée mais n\'est pas terminée. '
+                'Reprenez-la pour pouvoir payer.'
+            : 'Le paiement exige une vérification d\'identité réussie. '
+                'Quelques minutes suffisent : document, selfie et code de vérification.';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: inReview ? const Color(0xFFFFF7ED) : const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: inReview ? const Color(0xFFFDBA74) : const Color(0xFF93C5FD),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                inReview ? Icons.hourglass_top : Icons.verified_user_outlined,
+                color: inReview ? const Color(0xFFEA580C) : AppColors.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: inReview ? const Color(0xFF9A3412) : AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: const TextStyle(fontSize: 13, color: Color(0xFF334155)),
+          ),
+          if (!inReview) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => context
+                    .push('/ekyc-verification?subscription=${widget.subscriptionId}')
+                    .then((_) => _syncDossierState()),
+                icon: const Icon(Icons.verified_user_outlined, size: 18),
+                label: Text(
+                  inProgress
+                      ? 'Reprendre la vérification'
+                      : (st == 'REJECTED' || st == 'EXPIRED')
+                          ? 'Recommencer la vérification'
+                          : 'Vérifier mon identité',
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _syncDossierState(showFeedback: true),
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text('Actualiser le statut'),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF9A3412),
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

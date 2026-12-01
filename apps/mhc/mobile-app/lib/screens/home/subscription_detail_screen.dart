@@ -537,12 +537,19 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            status == 'REVIEW' || status == 'REJECTED'
+            status == 'REVIEW'
                 ? 'Votre vérification est en revue manuelle — vous serez notifié du résultat.'
-                : 'Votre souscription nécessite une vérification d\'identité. Quelques minutes suffisent.',
+                : status == 'REJECTED'
+                    ? 'Votre vérification a échoué. Elle est aussi examinée par nos équipes, '
+                        'mais vous pouvez la refaire dès maintenant avec une pièce lisible '
+                        'et un bon éclairage.'
+                    : status == 'EXPIRED'
+                        ? 'Votre vérification a expiré avant d\'être terminée. Recommencez-la — '
+                            'quelques minutes suffisent.'
+                        : 'Votre souscription nécessite une vérification d\'identité. Quelques minutes suffisent.',
             style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
           ),
-          if (status != 'REVIEW' && status != 'REJECTED') ...[
+          if (status != 'REVIEW') ...[
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
@@ -554,7 +561,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
                 label: Text(
                   _ekycSession == null
                       ? 'Vérifier mon identité (eKYC)'
-                      : 'Reprendre la vérification',
+                      : (status == 'REJECTED' || status == 'EXPIRED')
+                          ? 'Recommencer la vérification'
+                          : 'Reprendre la vérification',
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.secondary,
