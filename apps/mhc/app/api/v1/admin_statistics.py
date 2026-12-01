@@ -194,6 +194,62 @@ async def nav_counts(
     def n(query) -> int:
         return int(query.scalar() or 0)
 
+    def _validations_medicales_count() -> int:
+        """File de validations du profil appelant — même périmètre que
+        /medical/validations/pending : rapports de son niveau + documents de
+        prise en charge attendant son groupe (le badge doit refléter ce que
+        la page affiche, pas le total global)."""
+        from sqlalchemy import or_
+        from app.api.v1.medical_workflow import MC_ROLES, AM_ROLES, _role_str, _is_admin
+        from app.models.mhc_care_document import MhcCareDocument
+        from app.core.mhc_nomenclature import MhcCareDocumentType
+        from app.services.mhc_care_document_service import (
+            required_validator_groups,
+            GROUP_MEDECIN_CONSEIL,
+            GROUP_POLE_MEDICAL_MHC,
+        )
+
+        role = _role_str(current_user)
+        admin = _is_admin(current_user)
+        is_mc = role in MC_ROLES or admin
+        is_am = role in AM_ROLES or admin
+        if not (is_mc or is_am):
+            return 0
+
+        rq = db.query(func.count(HospitalMedicalReport.id))
+        if is_mc and not is_am:
+            total = n(rq.filter(HospitalMedicalReport.statut == "soumis"))
+        elif is_am and not is_mc:
+            total = n(rq.filter(
+                or_(
+                    HospitalMedicalReport.statut == "validee_mc",
+                    (HospitalMedicalReport.statut == "soumis")
+                    & (HospitalMedicalReport.escalated == True),
+                )
+            ))
+        else:
+            total = n(rq.filter(
+                HospitalMedicalReport.statut.in_(["soumis", "validee_mc"])))
+
+        for doc in db.query(MhcCareDocument).filter(
+            MhcCareDocument.validation_status == "en_attente"
+        ).all():
+            try:
+                groups = required_validator_groups(
+                    MhcCareDocumentType(doc.document_type))
+            except Exception:
+                continue
+            already = {v.get("groupe") for v in (doc.validations or [])
+                       if v.get("approuve")}
+            missing = [g for g in groups if g not in already]
+            if not missing:
+                continue
+            g = missing[0]
+            if (is_mc and g == GROUP_MEDECIN_CONSEIL) or (
+                    is_am and g == GROUP_POLE_MEDICAL_MHC):
+                total += 1
+        return total
+
     return {
         "inscriptions_attente": n(db.query(func.count(User.id)).filter(
             User.validation_inscription == "pending",
@@ -213,8 +269,7 @@ async def nav_counts(
             Reclamation.statut.in_(["recue", "en_cours"]))),
         "alertes_actives": n(db.query(func.count(Alerte.id)).filter(
             Alerte.statut.in_(["en_attente", "en_cours"]))),
-        "validations_medicales": n(db.query(func.count(HospitalMedicalReport.id)).filter(
-            HospitalMedicalReport.statut.in_(["soumis", "validee_mc"]))),
+        "validations_medicales": _validations_medicales_count(),
         "factures_attente": n(db.query(func.count(Invoice.id)).filter(
             Invoice.statut.like("pending%"))),
         # File du comptable MHC (« Factures médicales ») : factures validées en
