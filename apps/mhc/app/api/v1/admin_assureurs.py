@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
@@ -18,7 +17,6 @@ from app.core.permissions import (
 )
 from app.models.assureur import Assureur
 from app.models.assureur_agent import AssureurAgent
-from app.models.audit import AuditLog
 from app.models.courtier import Courtier
 from app.models.produit_assurance import ProduitAssurance
 from app.models.user import User
@@ -486,18 +484,6 @@ async def create_assureur(
     db.commit()
     db.refresh(assureur)
 
-    role_value = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
-    audit_log = AuditLog(
-        timestamp=datetime.utcnow(),
-        method="POST",
-        path="/api/v1/admin/assureurs",
-        user_id=current_user.id,
-        user_role=role_value,
-        status_code=status.HTTP_201_CREATED,
-    )
-    db.add(audit_log)
-    db.commit()
-
     db.refresh(assureur)
     try:
         assureur = db.query(Assureur).options(selectinload(Assureur.agents)).filter(Assureur.id == assureur.id).first()
@@ -604,19 +590,6 @@ async def update_assureur(
     db.commit()
     db.refresh(assureur)
 
-    role_value = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
-    audit_log = AuditLog(
-        timestamp=datetime.utcnow(),
-        method="PUT",
-        path=f"/api/v1/admin/assureurs/{assureur_id}",
-        user_id=current_user.id,
-        user_role=role_value,
-        status_code=status.HTTP_200_OK,
-    )
-    db.add(audit_log)
-    db.commit()
-
-    db.refresh(assureur)
     try:
         assureur = db.query(Assureur).options(selectinload(Assureur.agents)).filter(Assureur.id == assureur.id).first()
     except Exception:
@@ -665,18 +638,6 @@ async def delete_assureur(
         )
 
     db.delete(assureur)
-    db.commit()
-
-    role_value = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
-    audit_log = AuditLog(
-        timestamp=datetime.utcnow(),
-        method="DELETE",
-        path=f"/api/v1/admin/assureurs/{assureur_id}",
-        user_id=current_user.id,
-        user_role=role_value,
-        status_code=status.HTTP_204_NO_CONTENT,
-    )
-    db.add(audit_log)
     db.commit()
 
 

@@ -28,7 +28,6 @@ from app.models.tarification import (
 from app.models.assureur import Assureur
 from app.models.reassureur import ProduitSurprime
 from app.models.historique_prix import HistoriquePrix
-from app.models.audit import AuditLog
 from app.schemas.produit_assurance import (
     ProduitAssuranceCreate,
     ProduitAssuranceUpdate,
@@ -114,21 +113,9 @@ async def create_product(
         modifie_par_user_id=current_user.id
     )
     db.add(historique)
-    
-    # Create audit log
-    role_value = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
-    audit_log = AuditLog(
-        timestamp=datetime.utcnow(),
-        method="POST",
-        path="/api/v1/admin/products",
-        user_id=current_user.id,
-        user_role=role_value,
-        status_code=201,
-    )
-    db.add(audit_log)
-    
+
     db.commit()
-    
+
     return product
 
 
@@ -286,22 +273,10 @@ async def update_product(
             modifie_par_user_id=current_user.id
         )
         db.add(historique)
-    
-    # Create audit log
-    role_value = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
-    audit_log = AuditLog(
-        timestamp=datetime.utcnow(),
-        method="PUT",
-        path=f"/api/v1/admin/products/{product_id}",
-        user_id=current_user.id,
-        user_role=role_value,
-        status_code=200,
-    )
-    db.add(audit_log)
-    
+
     db.commit()
     db.refresh(product)
-    
+
     return product
 
 
@@ -325,18 +300,6 @@ async def delete_product(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot delete product with existing subscriptions"
         )
-    
-    # Create audit log
-    role_value = current_user.role.value if hasattr(current_user.role, 'value') else str(current_user.role)
-    audit_log = AuditLog(
-        timestamp=datetime.utcnow(),
-        method="DELETE",
-        path=f"/api/v1/admin/products/{product_id}",
-        user_id=current_user.id,
-        user_role=role_value,
-        status_code=204,
-    )
-    db.add(audit_log)
     
     db.delete(product)
     db.commit()
