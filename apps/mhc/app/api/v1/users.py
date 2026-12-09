@@ -135,6 +135,7 @@ class UserResponse(BaseModel):
     is_active: bool
     role: str
     hospital_id: int | None = None
+    reassureur_id: int | None = None
     email_verified: bool | None = None
     validation_inscription: str | None = None
     validation_inscription_date: datetime | None = None
@@ -179,6 +180,7 @@ async def get_users(
     role: Optional[Union[Role, str]] = None,
     search: str | None = None,
     hospital_id: int | None = None,
+    reassureur_id: int | None = None,
     validation_inscription: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -217,6 +219,8 @@ async def get_users(
             query = query.filter(text("LOWER(CAST(users.role AS TEXT)) = 'user'"))
     if hospital_id is not None:
         query = query.filter(User.hospital_id == hospital_id)
+    if reassureur_id is not None:
+        query = query.filter(User.reassureur_id == reassureur_id)
     if search:
         pattern = f"%{search.strip()}%"
         query = query.filter(
