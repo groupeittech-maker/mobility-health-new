@@ -144,7 +144,7 @@ async def update_reassureur(
     return _to_dict(r)
 
 
-@router.delete("/{reassureur_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{reassureur_id}", response_model=dict)
 async def delete_reassureur(
     reassureur_id: int,
     db: Session = Depends(get_db),
@@ -153,11 +153,24 @@ async def delete_reassureur(
     r = db.query(Reassureur).filter(Reassureur.id == reassureur_id).first()
     if not r:
         raise HTTPException(status_code=404, detail="Réassureur introuvable")
-    # Désactivation plutôt que suppression si des produits sont liés.
+    # Suppression impossible si des produits sont rattachés (clé étrangère) :
+    # on désactive la structure à la place et on l'explique à l'appelant.
     if r.produits:
         r.est_actif = False
         db.commit()
-        return None
+        return {
+            "supprime": False,
+            "desactive": True,
+            "detail": (
+                f"« {r.nom} » n'a pas pu être supprimé : des produits y sont rattachés. "
+                "Le réassureur a été désactivé à la place."
+            ),
+        }
+    nom = r.nom
     db.delete(r)
     db.commit()
-    return None
+    return {
+        "supprime": True,
+        "desactive": False,
+        "detail": f"« {nom} » a été supprimé.",
+    }

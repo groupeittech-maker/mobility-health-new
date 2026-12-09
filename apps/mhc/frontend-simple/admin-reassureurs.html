@@ -125,7 +125,7 @@
                         ${canEdit() ? `<select class="action-select">
                             <option value="">⚙️ Actions</option>
                             <option data-edit='${JSON.stringify(r).replace(/'/g, '&#39;')}'>✏️ Modifier</option>
-                            <option data-del="${r.id}">${r.est_actif ? 'Désactiver' : 'Supprimer'}</option>
+                            <option data-del="${r.id}">Supprimer</option>
                         </select>` : '—'}
                     </td>
                 </tr>`).join('') || '<tr><td colspan="8" style="color:#8a8fa3">Aucun réassureur</td></tr>';
@@ -212,9 +212,12 @@
         }
 
         async function remove(id) {
-            if (!confirm('Confirmer la désactivation/suppression ?')) return;
-            try { await apiCall(`/admin/reassureurs/${id}`, { method: 'DELETE' }); toast('Fait'); load(); }
-            catch (e) { toast(e.message || 'Erreur', true); }
+            if (!confirm('Confirmer la suppression ? Si des produits y sont rattachés, le réassureur sera désactivé.')) return;
+            try {
+                const res = await apiCall(`/admin/reassureurs/${id}`, { method: 'DELETE' });
+                toast(res && res.detail ? res.detail : 'Fait');
+                load();
+            } catch (e) { toast(e.message || 'Erreur', true); }
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
