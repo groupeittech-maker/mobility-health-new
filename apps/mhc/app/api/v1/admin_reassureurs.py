@@ -6,13 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.api.v1.auth import get_current_user
 from app.core.database import get_db
 from app.core.permissions import (
     F_COMPTES_REASSUREURS,
     LEVEL_CONSULTATION,
     LEVEL_EDITION,
-    has_permission,
+    require_bo_permission,
 )
 from app.models.reassureur import Reassureur
 from app.models.user import User
@@ -49,22 +48,11 @@ class ReassureurUpdate(BaseModel):
     commission_cession_defaut_pct: Optional[float] = None
 
 
-def _role_str(current_user) -> str:
-    role = getattr(current_user, "role", "user")
-    if hasattr(role, "value"):
-        role = role.value
-    return str(role or "user")
-
-
-def require_reassureurs_edition(current_user: User = Depends(get_current_user)) -> User:
-    if not has_permission(_role_str(current_user), F_COMPTES_REASSUREURS, LEVEL_EDITION):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Gestion des réassureurs non autorisée")
+def require_reassureurs_edition(current_user: User = Depends(require_bo_permission(F_COMPTES_REASSUREURS, LEVEL_EDITION))) -> User:
     return current_user
 
 
-def require_reassureurs_consult(current_user: User = Depends(get_current_user)) -> User:
-    if not has_permission(_role_str(current_user), F_COMPTES_REASSUREURS, LEVEL_CONSULTATION):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Consultation des réassureurs non autorisée")
+def require_reassureurs_consult(current_user: User = Depends(require_bo_permission(F_COMPTES_REASSUREURS, LEVEL_CONSULTATION))) -> User:
     return current_user
 
 
@@ -82,6 +70,7 @@ def _to_dict(r: Reassureur) -> dict:
         "est_actif": r.est_actif,
         "cession_defaut_pct": float(r.cession_defaut_pct) if r.cession_defaut_pct is not None else None,
         "commission_cession_defaut_pct": float(r.commission_cession_defaut_pct) if r.commission_cession_defaut_pct is not None else None,
+        "created_by_id": r.created_by_id,
         "created_at": r.created_at.isoformat() if r.created_at else None,
     }
 
@@ -109,6 +98,7 @@ async def create_reassureur(
         if exists:
             raise HTTPException(status_code=400, detail="Ce code réassureur existe déjà")
     r = Reassureur(**payload.model_dump())
+    r.created_by_id = current_user.id
     db.add(r)
     db.commit()
     db.refresh(r)

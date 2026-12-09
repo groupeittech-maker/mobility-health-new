@@ -24,6 +24,7 @@ class Courtier(Base, TimestampMixin):
         index=True,
     )
     commission_pct = Column(Numeric(5, 2), nullable=False, default=0)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
 
     assureur = relationship("Assureur")
     agent_comptable = relationship("User", foreign_keys=[agent_comptable_id])

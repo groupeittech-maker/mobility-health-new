@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, Numeric
+from sqlalchemy import Column, Integer, String, Boolean, Numeric, ForeignKey
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 from app.models.base import TimestampMixin
@@ -19,6 +19,7 @@ class Reassureur(Base, TimestampMixin):
     email = Column(String(255), nullable=True)
     contact_nom = Column(String(200), nullable=True)
     est_actif = Column(Boolean, nullable=False, default=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     # Paramètres par défaut réutilisables sur les produits
     cession_defaut_pct = Column(Numeric(5, 2), nullable=True)
     commission_cession_defaut_pct = Column(Numeric(5, 2), nullable=True)

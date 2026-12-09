@@ -117,7 +117,7 @@ async def list_courtiers(
 async def create_courtier(
     payload: CourtierCreate,
     db: Session = Depends(get_db),
-    _: object = Depends(require_bo_permission(F_COMPTES_INTERMEDIAIRES, LEVEL_EDITION)),
+    current_user: User = Depends(require_bo_permission(F_COMPTES_INTERMEDIAIRES, LEVEL_EDITION)),
 ):
     existing = (
         db.query(Courtier)
@@ -140,6 +140,7 @@ async def create_courtier(
         assureur_id=payload.assureur_id,
         commission_pct=payload.commission_pct,
         agent_comptable_id=agent.id if agent else None,
+        created_by_id=current_user.id,
     )
     db.add(row)
     db.commit()

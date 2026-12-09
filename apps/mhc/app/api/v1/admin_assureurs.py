@@ -467,6 +467,7 @@ async def create_assureur(
         adresse=payload.adresse,
         telephone=payload.telephone,
         agent_comptable_id=agent.id if agent else None,
+        created_by_id=current_user.id,
     )
 
     db.add(assureur)

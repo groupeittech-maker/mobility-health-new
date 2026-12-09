@@ -17,6 +17,7 @@ class Assureur(Base, TimestampMixin):
     adresse = Column(String(255), nullable=True)
     telephone = Column(String(50), nullable=True)
     agent_comptable_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
 
     agent_comptable = relationship(
         "User",
