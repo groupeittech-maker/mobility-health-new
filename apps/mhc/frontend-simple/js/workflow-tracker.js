@@ -56,6 +56,70 @@
         arf: 'Attestation funéraire',
     };
 
+    /**
+     * Profils responsables de chaque étape — utilisé pour la bannière
+     * « C'est à vous d'agir » quand l'étape courante appartient au rôle
+     * de l'utilisateur connecté.
+     */
+    const ACTOR_ROLES = {
+        alerte_declenchee: ['user', 'voyageur'],
+        centre_ops_notifie: ['sos_operator', 'agent_sinistre_mh', 'superviseur_technique'],
+        medecin_notifie: ['medecin_referent_mh'],
+        localisation_assure: ['sos_operator', 'agent_sinistre_mh', 'medecin_referent_mh'],
+        activation_hopital: ['sos_operator', 'agent_sinistre_mh'],
+        medecin_en_route: ['medecin_referent_mh'],
+        partage_donnees_medicales: [],
+        verification_urgence: ['medecin_referent_mh', 'medecin_hopital', 'doctor'],
+        suspension_si_fausse: [],
+        validation_et_numero_sinistre: ['medecin_referent_mh'],
+        rapport_sejour_valide: ['medecin_hopital', 'doctor', 'medecin_referent_mh'],
+        facture_emise: ['agent_comptable_hopital', 'hospital_admin'],
+        validation_facture_medicale: ['medecin_referent_mh'],
+        validation_facture_sinistre: [
+            'medecin_referent_mh', 'agent_medical_mhc', 'medical_reviewer',
+            'superviseur_affaires_medicales', 'agent_sinistre_mh',
+        ],
+        validation_facture_comptable: ['agent_comptable_mh', 'superviseur_comptable'],
+    };
+
+    // Groupes validateurs MHC → rôles applicatifs (même mapping que hospital-alert-details).
+    const VALIDATOR_GROUP_ROLES = {
+        'Médecin-conseil': ['medecin_referent_mh'],
+        'Partenaire-Santé': ['medecin_hopital', 'hospital_admin', 'agent_reception_hopital', 'doctor'],
+        'Pôle médical MHC': ['medical_reviewer', 'agent_medical_mhc', 'superviseur_affaires_medicales', 'agent_conformite_medical'],
+    };
+
+    function roleCanValidateDoc(role, doc) {
+        if ((doc.validation_status || 'non_requise') !== 'en_attente') return false;
+        if (role === 'admin') return true;
+        return (doc.validations_requises || []).some((label) => (VALIDATOR_GROUP_ROLES[label] || []).includes(role));
+    }
+
+    /**
+     * Bannière d'action personnalisée : signale à l'utilisateur connecté qu'une
+     * action l'attend (validation de bon en cours ou étape de son ressort),
+     * sinon qui doit agir ensuite.
+     */
+    function buildActionBanner(pos, documents, currentRole) {
+        if (!pos.current || pos.cancelled || pos.allDone) return '';
+        const items = [];
+        const pendingDocs = currentRole
+            ? (documents || []).filter((d) => roleCanValidateDoc(currentRole, d))
+            : [];
+        pendingDocs.forEach((doc) => {
+            const label = DOC_TYPE_LABELS[(doc.document_type || '').toLowerCase()] || doc.document_type;
+            items.push(`valider ${label}${doc.numero ? ` ${escapeHtml(doc.numero)}` : ''}`);
+        });
+        const stepRoles = ACTOR_ROLES[pos.current.step_key] || [];
+        const isViewerStep = currentRole === 'admin' || stepRoles.includes(currentRole);
+        if (!items.length && !isViewerStep) {
+            const actor = ACTORS[pos.current.ordre] || 'un autre intervenant';
+            return `<div class="wft-action wft-action--wait">En attente d'action : <strong>${escapeHtml(actor)}</strong></div>`;
+        }
+        if (isViewerStep) items.unshift(`réaliser l'étape « ${escapeHtml(pos.current.titre)} »`);
+        return `<div class="wft-action wft-action--todo"><strong>C'est à vous d'agir</strong> — ${items.join(' · ')}</div>`;
+    }
+
     function escapeHtml(text) {
         if (text === null || text === undefined) return '';
         return String(text)
@@ -143,6 +207,7 @@
             headCls = '';
         }
         const pct = Math.round((pos.doneCount / pos.total) * 100);
+        const actionBanner = buildActionBanner(pos, documents, options.currentRole || null);
 
         // ---- Branche fausse alerte : repliée, visible seulement si déclenchée
         let branchHtml = '';
@@ -216,6 +281,7 @@
                     <span class="wft-head__count">${pos.doneCount}/${pos.total} étapes</span>
                 </div>
             </div>
+            ${actionBanner}
             ${branchHtml}
             ${phasesHtml}
         </div>`;

@@ -23,13 +23,20 @@ from app.api.v1.sos import (
     notify_hospital_reception,
 )
 from app.core.database import get_db
+from app.core.geo_coherence import alerte_geo_flags
 from app.core.permissions import F_ALERTE_SOS, F_PRISE_EN_CHARGE, LEVEL_CONSULTATION, LEVEL_EDITION, has_permission
+from app.services.sinistre_workflow_service import ensure_workflow_steps
 from app.models.alerte import Alerte
 from app.models.alerte_ops import AlerteEvent, AlerteNote, AlerteStatutMedical
 from app.models.hospital import Hospital
 from app.models.hospital_stay import HospitalStay
 from app.core.mhc_nomenclature import MhcCareDocumentType
 from app.models.mhc_care_document import MhcCareDocument
+from app.services.mhc_care_document_service import (
+    GROUP_LABELS,
+    VALIDATION_PENDING,
+    required_validator_groups,
+)
 from app.models.sinistre import Sinistre
 from app.models.sinistre_attachment import SinistreAttachment
 from app.models.souscription import Souscription
@@ -147,6 +154,40 @@ def _assure_payload(alerte: Alerte, souscription: Optional[Souscription]) -> dic
     }
 
 
+def _care_documents_payload(db: Session, sinistre: Optional[Sinistre]) -> List[dict]:
+    """Bons & avenants du sinistre pour l'écran de traitement (onglet dédié)."""
+    if not sinistre:
+        return []
+    docs = (
+        db.query(MhcCareDocument)
+        .filter(MhcCareDocument.sinistre_id == sinistre.id)
+        .order_by(MhcCareDocument.issued_at.asc())
+        .all()
+    )
+    payload = []
+    for d in docs:
+        try:
+            doc_type = MhcCareDocumentType(d.document_type)
+        except ValueError:
+            doc_type = None
+        pending_groups: List[str] = []
+        if (d.validation_status or "") == VALIDATION_PENDING and doc_type is not None:
+            approuves = {v.get("groupe") for v in (d.validations or []) if v.get("approuve")}
+            pending_groups = [
+                GROUP_LABELS[g] for g in required_validator_groups(doc_type) if g not in approuves
+            ]
+        payload.append({
+            "id": d.id,
+            "type": d.document_type,
+            "status": d.statut,
+            "numero": d.numero,
+            "validation_status": d.validation_status,
+            "validations_requises": pending_groups,
+            "issued_at": d.issued_at.isoformat() if d.issued_at else None,
+        })
+    return payload
+
+
 def _documents_payload(db: Session, sinistre: Optional[Sinistre]) -> List[dict]:
     docs = []
     if not sinistre:
@@ -225,6 +266,20 @@ async def get_alerte_detail_complet(
     hospital = db.query(Hospital).filter(Hospital.id == sinistre.hospital_id).first() if sinistre and sinistre.hospital_id else None
     medecin = db.query(User).filter(User.id == sinistre.medecin_referent_id).first() if sinistre and sinistre.medecin_referent_id else None
 
+    workflow_steps = []
+    if sinistre:
+        steps_orm, workflow_modified = ensure_workflow_steps(db, sinistre, alerte)
+        for s in sorted(steps_orm, key=lambda x: x.ordre):
+            workflow_steps.append({
+                "step_key": s.step_key,
+                "titre": s.titre,
+                "ordre": s.ordre,
+                "statut": s.statut,
+                "completed_at": s.completed_at.isoformat() if s.completed_at else None,
+            })
+        if workflow_modified:
+            db.commit()
+
     medical_ok = can_see_medical_details(current_user)
     return {
         "alerte": {
@@ -266,16 +321,9 @@ async def get_alerte_detail_complet(
         ),
         "sinistre_id": sinistre.id if sinistre else None,
         "numero_sinistre": sinistre.numero_sinistre if sinistre else None,
-        "care_documents": (
-            [
-                {"type": d.document_type, "status": d.statut, "numero": d.numero}
-                for d in db.query(MhcCareDocument)
-                .filter(MhcCareDocument.sinistre_id == sinistre.id)
-                .order_by(MhcCareDocument.issued_at.asc())
-                .all()
-            ]
-            if sinistre else []
-        ),
+        "workflow_steps": workflow_steps,
+        "geo": alerte_geo_flags(alerte, souscription),
+        "care_documents": _care_documents_payload(db, sinistre),
         "documents": _documents_payload(db, sinistre),
         "notes": [
             {"id": n.id, "note": n.note, "author_name": n.author_name, "created_at": n.created_at.isoformat() if n.created_at else None}

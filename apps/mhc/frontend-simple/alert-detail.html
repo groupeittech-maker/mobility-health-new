@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Détails de l'alerte — Mobility Health Care</title>
     <link rel="stylesheet" href="css/style.css?v=20261028">
+    <link rel="stylesheet" href="css/admin.css?v=11">
     <link rel="stylesheet" href="css/backoffice.css?v=26">
     <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
     <style>
@@ -122,6 +123,23 @@
         .doc-chip { display: flex; align-items: center; gap: .35rem; font-size: .72rem; background: #f6f7fc; border: 1px solid #e6e7f0; border-radius: .5rem; padding: .35rem .6rem; color: #444; text-decoration: none; }
         .doc-chip:hover { border-color: #6c5ce7; color: #6c5ce7; }
 
+        /* Suspicion géographique (position SOS ≠ destination déclarée) */
+        .geo-banner { display: flex; align-items: center; gap: .6rem; border-radius: .7rem; padding: .7rem 1rem; font-size: .85rem; margin-bottom: 1rem; }
+        .geo-banner--incoherente { background: #fdecea; border: 1px solid #f3c1bb; border-left: 4px solid #c0392b; color: #8c2b1f; }
+        .geo-banner--coherente { background: #e9f7f0; border: 1px solid #bfe6d3; border-left: 4px solid #1d9d6c; color: #146c43; }
+
+        /* Bons & avenants */
+        .cd-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+        .cd-table th { text-align: left; font-size: .7rem; color: #8a8fa3; font-weight: 600; padding: .3rem .5rem; border-bottom: 1px solid #eceef6; }
+        .cd-table td { padding: .45rem .5rem; border-bottom: 1px solid #f3f4fa; color: #444; }
+        .cd-badge { display: inline-block; padding: .15rem .55rem; border-radius: 1rem; font-size: .68rem; font-weight: 700; }
+        .cd-badge--valide { background: #e9f7f0; color: #146c43; }
+        .cd-badge--en_attente { background: #fdf0dc; color: #b45309; }
+        .cd-badge--refuse { background: #fde8e8; color: #c81e1e; }
+        .cd-badge--non_requise { background: #f0f1f7; color: #6b7280; }
+        .cd-pdf { font-size: .72rem; font-weight: 600; color: #6c5ce7; text-decoration: none; border: 1px solid #e2e4f0; border-radius: .4rem; padding: .2rem .55rem; }
+        .cd-pdf:hover { background: #f6f7fc; }
+
         .toast { position: fixed; bottom: 1.4rem; right: 1.4rem; background: #1e1650; color: #fff; padding: .7rem 1.1rem; border-radius: .6rem; font-size: .82rem; z-index: 3000; display: none; }
         .toast.show { display: block; }
         .toast.error { background: #c81e1e; }
@@ -158,6 +176,8 @@
         </div>
 
         <div class="ad-steps" id="stepper"></div>
+
+        <div class="geo-banner" id="geoBanner" hidden></div>
 
         <div class="ad-grid">
             <div>
@@ -294,6 +314,27 @@
             </div>
         </div>
 
+        <div class="card" id="workflowCard" style="margin-top:1rem" hidden>
+            <div class="card-h">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Suivi de prise en charge
+            </div>
+            <div class="card-b"><div id="workflowTrackerContent"><p class="muted">Chargement du suivi…</p></div></div>
+        </div>
+
+        <div class="card" id="careDocsCard" style="margin-top:1rem" hidden>
+            <div class="card-h">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Bons &amp; avenants
+            </div>
+            <div class="card-b" style="padding:.4rem .8rem .8rem">
+                <table class="cd-table">
+                    <thead><tr><th>N°</th><th>Document</th><th>Émis le</th><th>Statut</th><th>Validation</th><th></th></tr></thead>
+                    <tbody id="careDocsBody"></tbody>
+                </table>
+            </div>
+        </div>
+
         <div class="ad-actionbar">
             <div class="action-card">
                 <h4>📋 Prise en charge directe</h4>
@@ -339,6 +380,7 @@
     <script src="js/permissions.js?v=6"></script>
     <script src="js/backoffice-nav.js?v=26"></script>
     <script src="vendor/leaflet/leaflet.js"></script>
-    <script src="js/alert-detail.js?v=10"></script>
+    <script src="js/workflow-tracker.js?v=4"></script>
+    <script src="js/alert-detail.js?v=11"></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 from sqlalchemy import func
 from app.core.database import get_db, SessionLocal
 from app.core.enums import Role, StatutWorkflowSinistre
+from app.core.geo_coherence import alerte_geo_flags
 from app.api.v1.auth import get_current_user
 from app.models.user import User
 from app.models.alerte import Alerte
@@ -226,6 +227,7 @@ def enrich_alerte_with_related_data(
     hospital: Optional[Hospital] = None,
     db: Optional[Session] = None,
     include_photo: bool = True,
+    include_geo: bool = False,
 ):
     """Injecter les métadonnées (sinistre/hôpital) dans l'objet Alerte.
 
@@ -294,6 +296,21 @@ def enrich_alerte_with_related_data(
 
     is_oriented = bool(sinistre and getattr(sinistre, "hospital_stay", None) is not None)
     setattr(alerte, "is_oriented", is_oriented)
+
+    # Cohérence GPS / destination déclarée (écran de traitement uniquement :
+    # la résolution souscription → voyage → pays coûte 3 lazy-loads par alerte).
+    if include_geo:
+        souscription = getattr(alerte, "souscription", None)
+        if souscription is None and db is not None and alerte.souscription_id:
+            souscription = db.query(Souscription).filter(Souscription.id == alerte.souscription_id).first()
+        flags = alerte_geo_flags(alerte, souscription)
+        setattr(alerte, "destination_declaree", flags.get("destination"))
+        setattr(alerte, "geo_coherence", flags.get("coherence"))
+        setattr(alerte, "geo_distance_km", flags.get("distance_km"))
+    else:
+        setattr(alerte, "destination_declaree", None)
+        setattr(alerte, "geo_coherence", None)
+        setattr(alerte, "geo_distance_km", None)
 
 
 def calculate_distance(lat1: Decimal, lon1: Decimal, lat2: Decimal, lon2: Decimal) -> float:
@@ -1167,7 +1184,7 @@ async def get_alerte(
             .filter(Hospital.id == sinistre.hospital_id)
             .first()
         )
-    enrich_alerte_with_related_data(alerte, sinistre, hospital, db)
+    enrich_alerte_with_related_data(alerte, sinistre, hospital, db, include_geo=True)
     if alerte.souscription_id:
         souscription = db.query(Souscription).filter(Souscription.id == alerte.souscription_id).first()
         if souscription:

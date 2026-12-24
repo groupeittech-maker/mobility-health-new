@@ -122,7 +122,89 @@
         renderTimeline(d.timeline || []);
         updateActionButtons(d);
         renderMap(a, d.hospital_assigne);
+        renderGeoBanner(d.geo);
+        renderCareDocuments(d.care_documents || []);
+        renderTracker(d);
         $('openMapsLink').href = `https://www.google.com/maps/search/?api=1&query=${a.latitude},${a.longitude}`;
+    }
+
+    // ---------- Suspicion géographique (A10) ----------
+    function renderGeoBanner(geo) {
+        const banner = $('geoBanner');
+        if (!banner) return;
+        if (!geo || !geo.coherence || geo.coherence === 'non_verifiable') {
+            banner.hidden = true;
+            return;
+        }
+        banner.hidden = false;
+        if (geo.coherence === 'incoherente') {
+            banner.className = 'geo-banner geo-banner--incoherente';
+            const dist = geo.distance_km != null ? ` (~${geo.distance_km} km)` : '';
+            banner.innerHTML = `⚠️ <span><strong>Position GPS incohérente</strong> avec la destination déclarée${geo.destination ? ` « ${esc(geo.destination)} »` : ''}${dist} — vérifier l'alerte avant prise en charge.</span>`;
+        } else {
+            banner.className = 'geo-banner geo-banner--coherente';
+            banner.innerHTML = `✓ <span>Position cohérente avec la destination déclarée${geo.destination ? ` « ${esc(geo.destination)} »` : ''}.</span>`;
+        }
+    }
+
+    // ---------- Bons & avenants ----------
+    const CARE_DOC_LABELS = {
+        bpcu: 'Bon de prise en charge', brpcu: 'Refus de prise en charge',
+        bh: "Bon d'hospitalisation", bph: "Prolongation d'hospitalisation",
+        bs: 'Bulletin de sortie', brs: 'Rapatriement sanitaire',
+        ars: 'Retour de rapatriement', brf: 'Rapatriement funéraire',
+        arf: 'Attestation funéraire',
+    };
+    const CARE_VALIDATION_LABELS = {
+        valide: 'Validé', refuse: 'Refusé', en_attente: 'En attente', non_requise: '—',
+    };
+
+    function renderCareDocuments(docs) {
+        const card = $('careDocsCard');
+        const body = $('careDocsBody');
+        if (!card || !body) return;
+        if (!docs.length) { card.hidden = true; return; }
+        card.hidden = false;
+        body.innerHTML = docs.map((doc) => {
+            const label = CARE_DOC_LABELS[(doc.type || '').toLowerCase()] || doc.type;
+            const vs = doc.validation_status || 'non_requise';
+            return `<tr>
+                <td><strong>${esc(doc.numero || '—')}</strong></td>
+                <td>${esc(label)}</td>
+                <td>${fmtDateTime(doc.issued_at)}</td>
+                <td>${esc(doc.status || '—')}</td>
+                <td><span class="cd-badge cd-badge--${vs}">${esc(CARE_VALIDATION_LABELS[vs] || vs)}</span></td>
+                <td><a class="cd-pdf" href="#" onclick="openCareDocPdf(event, ${doc.id}); return false;">PDF</a></td>
+            </tr>`;
+        }).join('');
+    }
+
+    window.openCareDocPdf = function (event, documentId) {
+        event.preventDefault();
+        const token = localStorage.getItem('access_token') || localStorage.getItem('token');
+        fetch(`${API_BASE_URL}/mhc/care-documents/${documentId}/pdf`, {
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+        })
+            .then((res) => { if (!res.ok) throw new Error('PDF indisponible'); return res.blob(); })
+            .then((blob) => window.open(URL.createObjectURL(blob), '_blank', 'noopener'))
+            .catch((err) => toast(err.message || "Impossible d'ouvrir le PDF.", true));
+    };
+
+    // ---------- Suivi de prise en charge (frise + « à vous d'agir ») ----------
+    function renderTracker(d) {
+        const card = $('workflowCard');
+        const container = $('workflowTrackerContent');
+        if (!card || !container || !window.MhWorkflowTracker) return;
+        const steps = d.workflow_steps || [];
+        if (!steps.length) { card.hidden = true; return; }
+        card.hidden = false;
+        window.MhWorkflowTracker.bindCollapse(container);
+        window.MhWorkflowTracker.render(container, {
+            steps,
+            documents: (d.care_documents || []).map((doc) => ({ ...doc, document_type: doc.type })),
+            currentRole: (localStorage.getItem('user_role') || '').toLowerCase().trim(),
+            careDocumentPdfUrl: () => null,
+        });
     }
 
     function updateActionButtons(d) {

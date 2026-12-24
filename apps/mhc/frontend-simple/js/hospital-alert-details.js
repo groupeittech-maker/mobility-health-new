@@ -2624,6 +2624,7 @@ function renderWorkflowTracker() {
         steps: currentSinistre.workflow_steps || [],
         documents: latestCareDocuments,
         invoice: currentStay?.invoice || null,
+        currentRole: currentUserRole || null,
         careDocumentPdfUrl: (doc) => `${API_BASE_URL}/mhc/care-documents/${doc.id}/pdf`,
     });
 }

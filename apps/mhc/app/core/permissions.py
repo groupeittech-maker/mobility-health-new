@@ -260,8 +260,17 @@ _HOSPITAL_ADMIN = _perms(
     **{f: C for f in (F_ALERTE_SOS, F_PRISE_EN_CHARGE, F_BULLETIN_SORTIE, F_HOSPITALISATION, F_RAPATRIEMENT, F_RAPPORT_MEDICAL, F_FACTURATION_MEDICALE)},
 )
 
+# Opérateur SOS — centre d'alertes urgences : traite les alertes en temps réel
+# (notes, statut médical, transfert, orientation). La prise en charge reste
+# réservée au pôle médical (matrice F_PRISE_EN_CHARGE).
+_SOS_OPERATOR = _perms(
+    **{F_ALERTE_SOS: E},
+    **{f: C for f in (F_SINISTRES, F_PRISE_EN_CHARGE, F_HOSPITALISATION, F_BULLETIN_SORTIE, F_RAPATRIEMENT)},
+)
+
 ROLE_PERMISSIONS: Dict[str, Dict[str, str]] = {
     # Internes MHC
+    "sos_operator": _SOS_OPERATOR,
     "superviseur_technique": _SUPERVISEUR_TECHNIQUE,
     "production_agent": _AGENT_PRODUCTION,
     "agent_conformite_production": _AGENT_CONFORMITE_PRODUCTION,
@@ -297,6 +306,7 @@ ROLE_PERMISSIONS: Dict[str, Dict[str, str]] = {
 
 ROLE_LABELS: Dict[str, str] = {
     "admin": "Administrateur MHC",
+    "sos_operator": "Opérateur SOS",
     "superviseur_technique": "Superviseur technique",
     "production_agent": "Agent de production",
     "agent_conformite_production": "Agent conformité production",
@@ -352,6 +362,7 @@ def can_act_for_third_party(role) -> bool:
 
 
 INTERNAL_BACKOFFICE_ROLES = {
+    "sos_operator",
     "superviseur_technique",
     "production_agent",
     "agent_conformite_production",

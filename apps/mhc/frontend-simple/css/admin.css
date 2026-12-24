@@ -11213,6 +11213,27 @@ body.sos-alerts-map-page #alertsMap .leaflet-popup-content:has(.map-popup-alert)
     background: #fbeceb;
 }
 
+.wft-action {
+    margin-top: 0.6rem;
+    padding: 0.7rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.wft-action--todo {
+    background: #fdecea;
+    border: 1px solid #f3c1bb;
+    border-left: 4px solid #c0392b;
+    color: #8c2b1f;
+}
+
+.wft-action--wait {
+    background: #f4f5fa;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid #8a8fa3;
+    color: #565b73;
+}
+
 .wft-head__position {
     font-weight: 600;
     font-size: 1.02rem;

@@ -66,5 +66,9 @@ class AlerteResponse(AlerteBase):
     is_oriented: bool = False
     workflow_steps: Optional[List[WorkflowStepSummary]] = None  # Étapes de prise en charge (si sinistre)
     referent_pipeline_step: Optional[str] = None  # sinistre|sinistre_valide|rapport|…|resolu
+    # Cohérence GPS / destination déclarée (détail uniquement, listes = None)
+    destination_declaree: Optional[str] = None
+    geo_coherence: Optional[str] = None  # coherente | incoherente | non_verifiable
+    geo_distance_km: Optional[float] = None
 
     model_config = ConfigDict(from_attributes=True)
