@@ -49,6 +49,7 @@ from app.api.v1.attestations import (
 )
 from app.services.finance_service import FinanceService
 from app.services.prime_tarif_service import resolve_prime_tarif_detail
+from app.services.voyage_premium_calculator import VoyagePremiumValidationError
 from pydantic import BaseModel
 import re
 import uuid
@@ -340,18 +341,24 @@ async def start_subscription(
             duree_jours = max(1, delta.days)
 
     # Tarif selon parcours résidence → destination, durée et âge
-    tarif_detail = resolve_prime_tarif_detail(
-        db,
-        product_id=produit.id,
-        age=age,
-        destination_country_id=destination_country_id,
-        destination_country_name=subscription_data.destination_country_name,
-        zone_code=zone_code,
-        duree_jours=duree_jours,
-        projet=projet,
-        residence_country_id=subscription_data.residence_country_id,
-        user_pays_residence=getattr(target_user, "pays_residence", None),
-    )
+    try:
+        tarif_detail = resolve_prime_tarif_detail(
+            db,
+            product_id=produit.id,
+            age=age,
+            destination_country_id=destination_country_id,
+            destination_country_name=subscription_data.destination_country_name,
+            zone_code=zone_code,
+            duree_jours=duree_jours,
+            projet=projet,
+            residence_country_id=subscription_data.residence_country_id,
+            user_pays_residence=getattr(target_user, "pays_residence", None),
+        )
+    except VoyagePremiumValidationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"message": str(e), "code": e.code},
+        ) from e
     prix_applique = tarif_detail.prix
     
     # Déterminer la date de début
@@ -398,6 +405,17 @@ async def start_subscription(
         logger.warning("Souscription.taxes absent sur le modèle chargé; valeur ignorée.")
     if hasattr(Souscription, "taxes_total"):
         souscription_kwargs["taxes_total"] = tarif_detail.taxes_total
+    if hasattr(Souscription, "tarification_detail"):
+        souscription_kwargs["tarification_detail"] = {
+            "moteur": tarif_detail.moteur_tarifaire,
+            "zone": tarif_detail.zone_geographique_code,
+            "tranche": tarif_detail.tranche_duree_code,
+            "pun": str(tarif_detail.pun) if tarif_detail.pun is not None else None,
+            "repartition": (
+                {k: str(v) for k, v in tarif_detail.repartition.items()}
+                if tarif_detail.repartition else None
+            ),
+        }
     if hasattr(Souscription, "canal_distribution"):
         souscription_kwargs["canal_distribution"] = canal_distribution
     else:

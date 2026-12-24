@@ -1,8 +1,8 @@
 """
 Filtrage des produits d'assurance à l'affichage selon le pays rattaché à l'assureur.
 
-- Cas A (INTRA_AFRIQUE, RSA_MAGHREB, EXTRA_AFRIQUE) : assureurs du **pays de résidence** du voyageur.
-- Cas B (INTER_AFRIQUE) : assureurs du **pays de destination**.
+- Cas A (AFRIQUE_CIMA, MAGHREB, OUT_AFRIQUE) : assureurs du **pays de résidence** du voyageur.
+- Cas B (IN_AFRIQUE) : assureurs du **pays de destination**.
 
 La zone parcours est celle de `resolve_voyage_tariff_zone_code` (alignée sur la grille voyage).
 """
@@ -21,8 +21,8 @@ from app.services.prime_tarif_service import (
 )
 from app.services.voyage_premium_calculator import resolve_voyage_tariff_zone_code
 
-# Tarifs « résident » : intra-Afrique, spécial RSA/Maghreb, extra-Afrique
-ZONES_ASSUREUR_PAYS_RESIDENCE = frozenset({"INTRA_AFRIQUE", "RSA_MAGHREB", "EXTRA_AFRIQUE"})
+# Tarifs « résident » : CIMA, Maghreb et hors Afrique — assureurs du pays de résidence
+ZONES_ASSUREUR_PAYS_RESIDENCE = frozenset({"AFRIQUE_CIMA", "MAGHREB", "OUT_AFRIQUE"})
 
 
 def _country_match_keys(db: Session, country_id: Optional[int]) -> Set[str]:
@@ -89,7 +89,7 @@ def filter_produits_par_territoire_assureur(
     if journey_zone is None:
         return []
 
-    if journey_zone == "INTER_AFRIQUE":
+    if journey_zone == "IN_AFRIQUE":
         target_country_id = dcid
     elif journey_zone in ZONES_ASSUREUR_PAYS_RESIDENCE:
         target_country_id = res_cid

@@ -17,8 +17,8 @@ import '../../services/account_service.dart';
 import '../../services/api_services.dart';
 import '../../services/auth_service.dart';
 
-/// Durée maximale d'un voyage couvert (workflow MyMHC V3).
-const int kMaxTripDays = 92;
+/// Durée maximale d'un voyage couvert (workflow MyMHC V3, grille tarifaire 12 mois).
+const int kMaxTripDays = 366;
 
 /// Un mineur accompagnant (identité, passeport, photo du passeport en pièce jointe).
 class MineurEntry {
@@ -1631,7 +1631,7 @@ class _StepVoyageScreenState extends State<StepVoyageScreen> {
           ),
         );
         if (picked != null) {
-          // Voyage limité à 92 jours (workflow MyMHC V3).
+          // Voyage limité à 366 jours (workflow MyMHC V3).
           if (picked.end.difference(picked.start).inDays > kMaxTripDays) {
             if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(const SnackBar(

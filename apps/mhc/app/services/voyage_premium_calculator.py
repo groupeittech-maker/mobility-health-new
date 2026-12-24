@@ -1,18 +1,22 @@
 """
-Calcul de prime voyage à partir d'une grille JSON (zone × tranche de durée).
+Calcul de prime voyage à partir de la grille tarifaire MHC (zone × tranche de durée).
 
-Chaque cellule de la grille donne la **prime** (FCFA). Les **frais de services** =
-15 % de la **prime après surprime** (prime grille + montant surprime âge). Si la
-surprime augmente la prime, les 15 % sont recalculés sur ce nouveau montant.
+Grille « Tarif MHC » : chaque cellule donne la **PUN** (Prime Unique Nette, FCFA,
+hors taxes). La prime vendue est la **PNT = PUN × 1,85** (PUN + courtier 25 % +
+MHC 50 % + marketing fees 10 %). La PUN se répartit : 80 % réassureur (Africa-Re),
+20 % cédante (assureur).
 
-Tranches : 1–7, 8–15, 16–30, 31–60, 61–90 jours.
-Zones tarifaires (parcours résidence → destination) :
-- INTRA_AFRIQUE : résidence intra-Afrique (hors RSA/Maghreb) → destination dans la même zone.
-- INTER_AFRIQUE : résidence hors zone intra → destination intra-Afrique ; ou destination zone « inter ».
-- RSA_MAGHREB, EXTRA_AFRIQUE : toute résidence → destination dans cette zone.
+Tranches : 1–7, 8–14, 15–30, 31–60, 61–90, 91–183 (6 mois), 184–366 (12 mois) jours.
+Zones tarifaires (pays de destination) :
+- AFRIQUE_CIMA : destination dans un État membre CIMA.
+- MAGHREB : destination Maghreb (DZ, LY, MA, MR, TN).
+- IN_AFRIQUE : autre destination africaine (hors CIMA et Maghreb).
+- OUT_AFRIQUE : destination hors Afrique.
 
-La surprime âge (hors 18–69 ans par défaut) est paramétrable par résolveur ou
-via les champs produit (intégration prime_tarif_service).
+Surprimes âge réglementaires (sur la PNT) : 65–74 ans +50 %, 75–80 ans +100 %,
+plus de 80 ans : pas de tarif automatique (étude médicale — erreur
+``etude_medicale``). Les surprimes produit éventuelles ne s'appliquent qu'aux
+mineurs (< 18 ans) ; les tranches seniors sont fixées par la grille.
 """
 from __future__ import annotations
 
@@ -20,36 +24,66 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple, Union
 
-# --- Grille de base (FCFA) : prime par zone × tranche (frais = 15 % prime après surprime) ---
+# --- Grille MHC (FCFA) : PUN par zone × tranche de durée ---
+GRILLE_PUN: Dict[str, Dict[str, int]] = {
+    "AFRIQUE_CIMA": {
+        "1_7": 5_400,
+        "8_14": 8_300,
+        "15_30": 11_900,
+        "31_60": 16_600,
+        "61_90": 22_500,
+        "91_183": 31_900,
+        "184_366": 35_500,
+    },
+    "MAGHREB": {
+        "1_7": 7_700,
+        "8_14": 10_800,
+        "15_30": 15_400,
+        "31_60": 21_500,
+        "61_90": 29_200,
+        "91_183": 41_500,
+        "184_366": 46_100,
+    },
+    "OUT_AFRIQUE": {
+        "1_7": 8_600,
+        "8_14": 12_000,
+        "15_30": 17_200,
+        "31_60": 24_000,
+        "61_90": 30_000,
+        "91_183": 41_700,
+        "184_366": 48_400,
+    },
+    "IN_AFRIQUE": {
+        "1_7": 12_900,
+        "8_14": 18_100,
+        "15_30": 25_800,
+        "31_60": 36_100,
+        "61_90": 49_000,
+        "91_183": 69_600,
+        "184_366": 77_300,
+    },
+}
+
+# Chargements sur la PUN (parts des intermédiaires) — PNT = PUN × (1 + somme)
+TAUX_COURTIER_PCT = Decimal("25")
+TAUX_MHC_PCT = Decimal("50")
+TAUX_MARKETING_PCT = Decimal("10")
+COEFFICIENT_PNT = (
+    Decimal("1")
+    + (TAUX_COURTIER_PCT + TAUX_MHC_PCT + TAUX_MARKETING_PCT) / Decimal("100")
+)  # 1,85
+
+# Répartition de la PUN (cession réassurance)
+TAUX_AFRICA_RE_PCT = Decimal("80")
+TAUX_CEDANTE_PCT = Decimal("20")
+
+# Prime vendue (PNT) par zone × tranche — grille effective du moteur
 GRILLE_PRIME: Dict[str, Dict[str, int]] = {
-    "INTRA_AFRIQUE": {
-        "1_7": 10_000,
-        "8_15": 20_547,
-        "16_30": 41_666,
-        "31_60": 83_332,
-        "61_90": 125_000,
-    },
-    "RSA_MAGHREB": {
-        "1_7": 20_000,
-        "8_15": 30_821,
-        "16_30": 62_500,
-        "31_60": 125_000,
-        "61_90": 187_500,
-    },
-    "EXTRA_AFRIQUE": {
-        "1_7": 32_000,
-        "8_15": 41_095,
-        "16_30": 83_333,
-        "31_60": 166_666,
-        "61_90": 250_000,
-    },
-    "INTER_AFRIQUE": {
-        "1_7": 42_000,
-        "8_15": 53_424,
-        "16_30": 108_333,
-        "31_60": 216_666,
-        "61_90": 325_000,
-    },
+    zone: {
+        tranche: int((Decimal(str(pun)) * COEFFICIENT_PNT).quantize(Decimal("1")))
+        for tranche, pun in tranches.items()
+    }
+    for zone, tranches in GRILLE_PUN.items()
 }
 
 # Alias rétrocompat (admin / imports) : uniquement les primes
@@ -58,22 +92,52 @@ GRILLE_TARIFAIRE_BASE: Dict[str, Dict[str, int]] = GRILLE_PRIME
 # (code_tranche, min_jours, max_jours) — ordre pour résolution
 TRANCHES_DUREE: List[Tuple[str, int, int]] = [
     ("1_7", 1, 7),
-    ("8_15", 8, 15),
-    ("16_30", 16, 30),
+    ("8_14", 8, 14),
+    ("15_30", 15, 30),
     ("31_60", 31, 60),
     ("61_90", 61, 90),
+    ("91_183", 91, 183),
+    ("184_366", 184, 366),
 ]
 
-ZONES_CANONIQUES: FrozenSet[str] = frozenset(GRILLE_PRIME.keys())
+ZONES_CANONIQUES: FrozenSet[str] = frozenset(GRILLE_PUN.keys())
 
-# Si un pays est rattaché à plusieurs zones, ordre de priorité pour la « classe » destination
-# (plus petit = prioritaire). INTRA avant INTER : voyages intra→intra restent tarif INTRA.
+# Ordre de priorité si un pays est rattaché à plusieurs zones (plus petit = prioritaire)
 _CANONICAL_ZONE_PRIORITY: Dict[str, int] = {
-    "RSA_MAGHREB": 10,
-    "EXTRA_AFRIQUE": 20,
-    "INTRA_AFRIQUE": 30,
-    "INTER_AFRIQUE": 40,
+    "AFRIQUE_CIMA": 10,
+    "MAGHREB": 20,
+    "IN_AFRIQUE": 30,
+    "OUT_AFRIQUE": 40,
 }
+
+# --- Affectation statique pays (code ISO alpha-2) → zone tarifaire ---
+# Repli quand aucun lien tarification_zone_pays n'existe en base.
+PAYS_ZONE_CIMA: FrozenSet[str] = frozenset({
+    "BJ", "BF", "CM", "CF", "KM", "CG", "CI", "GA",
+    "GW", "GQ", "ML", "NE", "SN", "TD", "TG",
+})
+PAYS_ZONE_MAGHREB: FrozenSet[str] = frozenset({"DZ", "LY", "MA", "MR", "TN"})
+PAYS_AFRIQUE: FrozenSet[str] = frozenset({
+    "AO", "BF", "BI", "BJ", "BW", "CD", "CF", "CG", "CI", "CM", "CV", "DJ",
+    "DZ", "EG", "EH", "ER", "ET", "GA", "GH", "GM", "GN", "GQ", "GW", "KE",
+    "KM", "LR", "LS", "LY", "MA", "MG", "ML", "MR", "MU", "MW", "MZ", "NA",
+    "NE", "NG", "RW", "SC", "SD", "SH", "SL", "SN", "SO", "SS", "ST", "SZ",
+    "TD", "TG", "TN", "TZ", "UG", "ZA", "ZM", "ZW",
+})
+
+
+def zone_tarifaire_pour_code_iso(code_iso: Optional[str]) -> Optional[str]:
+    """Zone tarifaire MHC d'un code ISO alpha-2 (repli sans base)."""
+    if not code_iso:
+        return None
+    c = str(code_iso).strip().upper()
+    if c in PAYS_ZONE_CIMA:
+        return "AFRIQUE_CIMA"
+    if c in PAYS_ZONE_MAGHREB:
+        return "MAGHREB"
+    if c in PAYS_AFRIQUE:
+        return "IN_AFRIQUE"
+    return "OUT_AFRIQUE"
 
 
 def _pick_canonical_zone_code(codes: FrozenSet[str]) -> Optional[str]:
@@ -83,14 +147,17 @@ def _pick_canonical_zone_code(codes: FrozenSet[str]) -> Optional[str]:
     return min(valid, key=lambda c: _CANONICAL_ZONE_PRIORITY.get(c, 999))
 
 CANONICAL_ZONE_DESCRIPTIONS_FR: Dict[str, str] = {
-    "INTRA_AFRIQUE": "Intra-Afrique : résidence dans la zone (hors RSA/Maghreb) vers destination dans la même zone",
-    "RSA_MAGHREB": "Spécial RSA et Maghreb : toute résidence vers un pays RSA/Maghreb",
-    "EXTRA_AFRIQUE": "Extra-Afrique : toute résidence vers Chine, Émirats, Turquie, Inde, …",
-    "INTER_AFRIQUE": "Inter-Afrique : résidence hors zone intra vers destination intra-Afrique, ou destination zone inter-Afrique",
+    "AFRIQUE_CIMA": "Afrique CIMA : destination dans un État membre de la CIMA",
+    "MAGHREB": "Maghreb : destination Algérie, Libye, Maroc, Mauritanie ou Tunisie",
+    "IN_AFRIQUE": "In Afrique : destination africaine hors CIMA et Maghreb",
+    "OUT_AFRIQUE": "Out Afrique : destination hors du continent africain",
 }
 
 DUREE_MIN_VOYAGE = 1
-DUREE_MAX_VOYAGE = 90
+DUREE_MAX_VOYAGE = 366
+
+# Âge au-delà duquel aucun tarif automatique n'est délivré (étude médicale)
+AGE_ETUDE_MEDICALE_MIN = 81
 
 SurprimePctResolver = Callable[[int], Decimal]
 
@@ -107,7 +174,7 @@ class VoyagePremiumValidationError(ValueError):
 class InsurancePremiumResult:
     """Résultat détaillé du calcul de prime."""
 
-    tarif_base: Decimal  # Prime grille avant surprime âge
+    tarif_base: Decimal  # Prime grille avant surprime âge (PNT de référence)
     frais_services: Decimal
     montant_surprime: Decimal
     tarif_total: Decimal  # prime + surprime + frais + taxes
@@ -122,6 +189,8 @@ class InsurancePremiumResult:
     taxes_total: Decimal = Decimal("0")
     taxes: List[Any] = field(default_factory=list)
     cout_police: Decimal = Decimal("0")  # Coût de Police forfaitaire (part MHC)
+    pun: Decimal = Decimal("0")  # Prime Unique Nette (avant chargements, hors taxes)
+    repartition: Dict[str, Decimal] = field(default_factory=dict)  # répartition PUN (clé → FCFA)
 
 
 def _dec(x) -> Decimal:
@@ -142,6 +211,36 @@ def duree_tranche(duree_jours: int) -> Optional[Tuple[str, int, int]]:
         if lo <= duree_jours <= hi:
             return (code, lo, hi)
     return None
+
+
+def tarif_pun_grille(zone_normalisee: str, tranche_code: str) -> Decimal:
+    """PUN (FCFA) pour une zone × tranche."""
+    zone_p = GRILLE_PUN.get(zone_normalisee)
+    if not zone_p:
+        raise VoyagePremiumValidationError(
+            f"Zone inconnue : {zone_normalisee}. "
+            f"Valeurs acceptées : {', '.join(sorted(ZONES_CANONIQUES))}.",
+            "zone_inconnue",
+        )
+    if tranche_code not in zone_p:
+        raise VoyagePremiumValidationError(
+            f"Tranche de durée inconnue : {tranche_code}.",
+            "tranche_inconnue",
+        )
+    return _dec(zone_p[tranche_code])
+
+
+def repartition_pun(pun: Decimal) -> Dict[str, Decimal]:
+    """Répartition tarifaire de la PUN : 80 % Africa-Re, 20 % cédante, et
+    chargements courtier 25 % / MHC 50 % / marketing 10 % (assiette = PUN)."""
+    return {
+        "pun": pun.quantize(Decimal("0.01")),
+        "africa_re": (pun * TAUX_AFRICA_RE_PCT / Decimal("100")).quantize(Decimal("0.01")),
+        "cedante": (pun * TAUX_CEDANTE_PCT / Decimal("100")).quantize(Decimal("0.01")),
+        "courtier": (pun * TAUX_COURTIER_PCT / Decimal("100")).quantize(Decimal("0.01")),
+        "mhc": (pun * TAUX_MHC_PCT / Decimal("100")).quantize(Decimal("0.01")),
+        "marketing_fees": (pun * TAUX_MARKETING_PCT / Decimal("100")).quantize(Decimal("0.01")),
+    }
 
 
 def tarif_prime_grille(zone_normalisee: str, tranche_code: str) -> Decimal:
@@ -182,26 +281,18 @@ def tarif_base_grille(zone_normalisee: str, tranche_code: str) -> Decimal:
 
 
 def default_surprime_pct_resolver(age: int) -> Decimal:
-    """Tranches d’âge : valeurs par défaut fiche tarifaire (voir app.core.tarification_defaults)."""
-    from app.core.tarification_defaults import (
-        DEFAULT_SURPRIME_70_75_PCT,
-        DEFAULT_SURPRIME_76_80_PCT,
-        DEFAULT_SURPRIME_81_89_PCT,
-        DEFAULT_SURPRIME_MOINS_18_PCT,
-    )
+    """Surprimes âge réglementaires grille MHC : 65–74 = +50 %, 75–80 = +100 %.
+    Mineurs : valeur par défaut métier. > 80 : étude médicale (bloqué en amont)."""
+    from app.core.tarification_defaults import DEFAULT_SURPRIME_MOINS_18_PCT
 
-    if 18 <= age <= 69:
+    if 18 <= age <= 64:
         return Decimal("0")
     if age < 18:
         return DEFAULT_SURPRIME_MOINS_18_PCT
-    if 70 <= age <= 75:
-        return DEFAULT_SURPRIME_70_75_PCT
-    if 76 <= age <= 80:
-        return DEFAULT_SURPRIME_76_80_PCT
-    if 81 <= age <= 89:
-        return DEFAULT_SURPRIME_81_89_PCT
-    if age >= 90:
-        return DEFAULT_SURPRIME_81_89_PCT
+    if 65 <= age <= 74:
+        return Decimal("50")
+    if 75 <= age <= 80:
+        return Decimal("100")
     return Decimal("0")
 
 
@@ -214,14 +305,10 @@ def surprime_resolver_from_optional_pcts(
     surprime_hors_standard_pct: Optional[Decimal] = None,
 ) -> SurprimePctResolver:
     """
-    Même logique que le produit. Repli : surprime_hors_standard_pct, sinon défauts métier par tranche.
+    Même logique que le produit. Les tranches seniors 65–74 (+50 %) et 75–80 (+100 %)
+    sont réglementaires ; seule la surprime mineur reste paramétrable.
     """
-    from app.core.tarification_defaults import (
-        DEFAULT_SURPRIME_70_75_PCT,
-        DEFAULT_SURPRIME_76_80_PCT,
-        DEFAULT_SURPRIME_81_89_PCT,
-        DEFAULT_SURPRIME_MOINS_18_PCT,
-    )
+    from app.core.tarification_defaults import DEFAULT_SURPRIME_MOINS_18_PCT
 
     def _pick(optional: Optional[Decimal], band_default: Decimal) -> Decimal:
         if optional is not None:
@@ -231,18 +318,14 @@ def surprime_resolver_from_optional_pcts(
         return band_default
 
     def resolver(age: int) -> Decimal:
-        if 18 <= age <= 69:
+        if 18 <= age <= 64:
             return Decimal("0")
         if age < 18:
             return _pick(surprime_moins_18_pct, DEFAULT_SURPRIME_MOINS_18_PCT)
-        if 70 <= age <= 75:
-            return _pick(surprime_70_75_pct, DEFAULT_SURPRIME_70_75_PCT)
-        if 76 <= age <= 80:
-            return _pick(surprime_76_80_pct, DEFAULT_SURPRIME_76_80_PCT)
-        if 81 <= age <= 89:
-            return _pick(surprime_81_89_pct, DEFAULT_SURPRIME_81_89_PCT)
-        if age >= 90:
-            return _pick(surprime_81_89_pct, DEFAULT_SURPRIME_81_89_PCT)
+        if 65 <= age <= 74:
+            return Decimal("50")
+        if 75 <= age <= 80:
+            return Decimal("100")
         return Decimal("0")
 
     return resolver
@@ -259,14 +342,15 @@ def calculateInsurancePremium(
     cout_police: Optional[Decimal] = None,
 ) -> InsurancePremiumResult:
     """
-    Calcule prime grille, surprime (sur la prime grille), Coût de Police (forfait),
+    Calcule PNT (PUN × 1,85), surprime (sur la PNT), Coût de Police (forfait),
     Taxe et taxes additionnelles (% sur Prime Nette + Coût de Police) puis total.
 
-    - zone_geographique : INTRA_AFRIQUE | RSA_MAGHREB | EXTRA_AFRIQUE | INTER_AFRIQUE
-    - duree_voyage : 1 à 90 jours
-    - age_voyageur : entier raisonnable (0–120)
+    - zone_geographique : AFRIQUE_CIMA | MAGHREB | IN_AFRIQUE | OUT_AFRIQUE
+    - duree_voyage : 1 à 366 jours
+    - age_voyageur : entier raisonnable (0–120) ; ≥ 81 → erreur ``etude_medicale``
     - surprime_resolver(age) -> % à appliquer sur la prime de grille (0 = tarif normal)
-    - frais_services_pct : % « Taxe » sur (prime totale + coût de police) (défaut 15 %)
+    - frais_services_pct : % « Taxe » sur (prime totale + coût de police) ; la grille
+      MHC intègre déjà les chargements dans la PNT — passer 0 depuis le devis
     - taxes : liste d'objets avec .nom et .taux_pct (même base)
     - cout_police : montant forfaitaire (défaut 0)
     """
@@ -304,7 +388,14 @@ def calculateInsurancePremium(
         raise VoyagePremiumValidationError(
             "Âge invalide (supérieur à 120).", "age_invalide"
         )
+    if age_voyageur >= AGE_ETUDE_MEDICALE_MIN:
+        raise VoyagePremiumValidationError(
+            "Pas de tarif automatique au-delà de 80 ans : "
+            "souscription sur étude médicale.",
+            "etude_medicale",
+        )
 
+    pun = tarif_pun_grille(z, tranche_code)
     prime_base = tarif_prime_grille(z, tranche_code)
     resolver = surprime_resolver or default_surprime_pct_resolver
     pct = resolver(age_voyageur)
@@ -341,6 +432,8 @@ def calculateInsurancePremium(
 
     return InsurancePremiumResult(
         tarif_base=prime_base,
+        pun=pun,
+        repartition=repartition_pun(pun),
         frais_services=frais,
         montant_surprime=montant_surprime,
         tarif_total=total,
@@ -364,9 +457,8 @@ def resolve_canonical_voyage_zone_code(
     zone_code: Optional[str],
 ) -> Optional[str]:
     """
-    Zone « pays de destination seul » (référentiel tarification_zones).
-    Pour le parcours complet résidence → destination, utiliser
-    resolve_voyage_tariff_zone_code.
+    Zone « pays de destination seul » : liens `tarification_zone_pays` actifs,
+    sinon repli sur l'affectation statique ISO (``zone_tarifaire_pour_code_iso``).
     """
     if zone_code:
         try:
@@ -379,6 +471,7 @@ def resolve_canonical_voyage_zone_code(
     if destination_country_id is None:
         return None
 
+    from app.models.destination import DestinationCountry
     from app.models.tarification import TarificationZone, TarificationZonePays
 
     rows = (
@@ -400,7 +493,15 @@ def resolve_canonical_voyage_zone_code(
             continue
         if z in ZONES_CANONIQUES:
             acc.add(z)
-    return _pick_canonical_zone_code(frozenset(acc))
+    canon = _pick_canonical_zone_code(frozenset(acc))
+    if canon:
+        return canon
+
+    # Repli : code ISO du pays de destination
+    country = db.query(DestinationCountry).filter(
+        DestinationCountry.id == destination_country_id
+    ).first()
+    return zone_tarifaire_pour_code_iso(getattr(country, "code", None)) if country else None
 
 
 def resolve_tarification_zone_id_for_destination_country(db, destination_country_id: int) -> Optional[int]:
@@ -446,42 +547,8 @@ def resolve_voyage_tariff_zone_code(
     zone_code: Optional[str],
 ) -> Optional[str]:
     """
-    Code zone pour la grille JSON selon le parcours pays de résidence → pays de destination.
-
-    Priorité à un zone_code explicite canonique. Sinon :
-    - destination RSA/Maghreb → RSA_MAGHREB
-    - destination Extra-Afrique → EXTRA_AFRIQUE
-    - destination zone inter-Afrique (référentiel) → INTER_AFRIQUE
-    - destination intra-Afrique : INTRA si résidence aussi intra, sinon INTER (résidence hors zone intra)
+    Code zone tarifaire MHC — déterminé par le seul pays de destination
+    (AFRIQUE_CIMA / MAGHREB / IN_AFRIQUE / OUT_AFRIQUE). ``residence_country_id``
+    est conservé pour compatibilité de signature.
     """
-    if zone_code:
-        try:
-            z = normalize_zone_code(zone_code)
-        except VoyagePremiumValidationError:
-            pass
-        else:
-            if z in ZONES_CANONIQUES:
-                return z
-
-    dest_z = (
-        resolve_canonical_voyage_zone_code(db, destination_country_id, None)
-        if destination_country_id
-        else None
-    )
-    res_z = (
-        resolve_canonical_voyage_zone_code(db, residence_country_id, None)
-        if residence_country_id
-        else None
-    )
-
-    if dest_z == "RSA_MAGHREB":
-        return "RSA_MAGHREB"
-    if dest_z == "EXTRA_AFRIQUE":
-        return "EXTRA_AFRIQUE"
-    if dest_z == "INTER_AFRIQUE":
-        return "INTER_AFRIQUE"
-    if dest_z == "INTRA_AFRIQUE":
-        if res_z == "INTRA_AFRIQUE":
-            return "INTRA_AFRIQUE"
-        return "INTER_AFRIQUE"
-    return dest_z
+    return resolve_canonical_voyage_zone_code(db, destination_country_id, zone_code)

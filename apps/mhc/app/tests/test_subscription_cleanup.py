@@ -1,5 +1,5 @@
 """Workflow MyMHC V3 : purge des brouillons / approuvés non payés, rappels J-2 et
-veille, refus eKYC et limite de 92 jours à la création du voyage."""
+veille, refus eKYC et limite de 366 jours à la création du voyage."""
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -88,17 +88,17 @@ class TestEkycRefusal:
 
 
 class TestTripWindow:
-    def test_project_longer_than_92_days_rejected(self, client, auth_headers):
+    def test_project_longer_than_366_days_rejected(self, client, auth_headers):
         start = datetime.utcnow() + timedelta(days=3)
         payload = {
             "titre": "Long séjour",
             "destination": "France",
             "date_depart": start.isoformat(),
-            "date_retour": (start + timedelta(days=93)).isoformat(),
+            "date_retour": (start + timedelta(days=367)).isoformat(),
         }
         r = client.post("/api/v1/voyages/", json=payload, headers=auth_headers)
         assert r.status_code == 400
-        assert "92" in r.json()["detail"]
+        assert "366" in r.json()["detail"]
 
     def test_project_in_the_past_rejected(self, client, auth_headers):
         start = datetime.utcnow() - timedelta(days=2)

@@ -30,15 +30,18 @@
             const bands = d.duration_bands || [];
             const zones = d.zones_order || [];
             const labels = d.zone_row_labels_fr || {};
-            const primes = d.primes_fcfa_by_zone || {};
-            const frais = d.frais_fcfa_by_zone || {};
+            const pun = d.pun_fcfa_by_zone || {};
+            const pnt = d.primes_fcfa_by_zone || {};
+            const rep = d.repartition_pct || {};
+            const coefPnt = d.pnt_coefficient != null ? String(d.pnt_coefficient) : '1.85';
 
             let html = '<div class="mh-voyage-ref">';
             html += '<div class="mh-voyage-ref__head">';
-            html += '<h3 class="mh-voyage-ref__title">PRIMES &amp; FRAIS DE SERVICES</h3>';
-            const pctFrais = d.frais_sur_prime_pct != null ? String(d.frais_sur_prime_pct) : '15';
+            html += '<h3 class="mh-voyage-ref__title">GRILLE TARIFAIRE MHC — PUN &amp; PNT</h3>';
             html +=
-                `<p class="mh-voyage-ref__subtitle">Par zone tarifaire (parcours résidence → destination) et durée. Taxe (frais de service) = ${escapeHtml(pctFrais)}&nbsp;% de (Prime Nette + Coût de Police) — ci-dessous : Prime Nette indicative 18–69 ans, sans surprime. Devise : FCFA.</p>`;
+                `<p class="mh-voyage-ref__subtitle">Par zone tarifaire (pays de destination) et durée. ` +
+                `PNT = PUN × ${escapeHtml(coefPnt)} (courtier ${escapeHtml(rep.courtier || '25')} % + MHC ${escapeHtml(rep.mhc || '50')} % + marketing ${escapeHtml(rep.marketing_fees || '10')} %). ` +
+                `PUN répartie : ${escapeHtml(rep.africa_re || '80')} % Africa-Re / ${escapeHtml(rep.cedante || '20')} % cédante. Devise : FCFA.</p>`;
             html += '</div>';
 
             html += '<div class="mh-primes-table-wrap">';
@@ -53,16 +56,16 @@
                 html += '<tr>';
                 html += `<th scope="row"><span class="mh-primes-zone-label">${escapeHtml(label)}</span><span class="mh-primes-zone-code">${escapeHtml(zc)}</span></th>`;
                 bands.forEach((b) => {
-                    const rowP = primes[zc] || {};
-                    const rowF = frais[zc] || {};
-                    const vp = rowP[b.code];
-                    const vf = rowF[b.code];
+                    const rowU = pun[zc] || {};
+                    const rowT = pnt[zc] || {};
+                    const vu = rowU[b.code];
+                    const vt = rowT[b.code];
                     let cell = '—';
-                    if (vp != null && vf != null) {
-                        cell = `<span class="mh-primes-amount">${formatFcfa(vp)}</span>`;
-                        cell += `<br><span class="mh-primes-frais">+ frais ${formatFcfa(vf)}</span>`;
-                    } else if (vp != null) {
-                        cell = `<span class="mh-primes-amount">${formatFcfa(vp)}</span>`;
+                    if (vt != null && vu != null) {
+                        cell = `<span class="mh-primes-amount">${formatFcfa(vt)}</span>`;
+                        cell += `<br><span class="mh-primes-frais">PUN ${formatFcfa(vu)}</span>`;
+                    } else if (vt != null) {
+                        cell = `<span class="mh-primes-amount">${formatFcfa(vt)}</span>`;
                     }
                     html += `<td class="mh-primes-cell">${cell}</td>`;
                 });
@@ -73,13 +76,16 @@
             html += '<div class="mh-surprime-block">';
             html += '<h4 class="mh-surprime-block__title">Surprimes âge</h4>';
             html +=
-                '<p class="mh-surprime-block__hint">Pourcentage <strong>ajouté</strong> sur la prime du tableau. Les frais de services sont ensuite recalculés en pourcentage de la <strong>nouvelle</strong> prime (prime + surprime). Référence 18–69 ans : pas de surprime. Valeurs par défaut si le produit laisse les champs vides.</p>';
+                '<p class="mh-surprime-block__hint">Pourcentage <strong>ajouté</strong> sur la PNT du tableau (par bénéficiaire). Référence 18–64 ans : pas de surprime.</p>';
             html += '<table class="mh-surprime-table">';
             html += '<thead><tr><th>Tranche d’âge</th><th>Surprime</th></tr></thead><tbody>';
             (d.surprime_labels_fr || []).forEach((row) => {
                 html += `<tr><td>${escapeHtml(row.tranche)}</td><td><strong>+${escapeHtml(row.pct)}&nbsp;%</strong></td></tr>`;
             });
-            html += `<tr class="mh-surprime-table__ref"><td>${escapeHtml('18 à 69 ans')}</td><td>${escapeHtml(d.reference_18_69 || '0 %')}</td></tr>`;
+            if (d.surprime_apres_80) {
+                html += `<tr><td>Plus de 80 ans</td><td>${escapeHtml(d.surprime_apres_80)}</td></tr>`;
+            }
+            html += `<tr class="mh-surprime-table__ref"><td>${escapeHtml('18 à 64 ans')}</td><td>${escapeHtml(d.reference_18_64 || '0 %')}</td></tr>`;
             html += '</tbody></table></div>';
 
             if (d.engine_note) {

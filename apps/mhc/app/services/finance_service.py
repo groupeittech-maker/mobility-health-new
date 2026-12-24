@@ -109,7 +109,16 @@ class FinanceService:
             raise ValueError(f"Subscription {souscription_id} not found")
         
         repartition = {}
-        
+
+        # Grille MHC : répartition tarifaire de la PUN (Africa-Re 80 % / cédante 20 %,
+        # chargements courtier 25 % / MHC 50 % / marketing 10 %) stockée à la souscription.
+        tarif_detail = getattr(souscription, "tarification_detail", None) or {}
+        pun_repartition = tarif_detail.get("repartition") or {}
+        for key in ("pun", "africa_re", "cedante", "courtier", "mhc", "marketing_fees"):
+            value = pun_repartition.get(key)
+            if value is not None:
+                repartition[key] = Decimal(str(value))
+
         if cle_repartition == CleRepartition.FIXE:
             # Répartition fixe : tout dans un compte
             repartition["default"] = montant_total

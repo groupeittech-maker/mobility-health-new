@@ -38,7 +38,7 @@
                 <h2>Tarification voyage</h2>
                 <p class="text-muted" style="margin: 0.35rem 0 0; max-width: 52rem;">
                     Le devis utilise d’abord le <strong>tarifaire ci-dessous</strong> (zone × durée) + <strong>surprimes âge</strong>, sauf si le produit définit une <a href="admin-products.html">matrice tarifaire</a> ou une grille finale dédiée.
-                    Codes moteur : <code>INTRA_AFRIQUE</code>, <code>RSA_MAGHREB</code>, <code>EXTRA_AFRIQUE</code>, <code>INTER_AFRIQUE</code>. Un pays peut être coché dans <strong>plusieurs</strong> zones si besoin (ex. intra + inter) : le devis utilise une priorité (RSA, puis Extra, puis Intra, puis Inter ; Intra l’emporte sur Inter pour les trajets intra→intra).
+                    Codes moteur : <code>AFRIQUE_CIMA</code>, <code>MAGHREB</code>, <code>IN_AFRIQUE</code>, <code>OUT_AFRIQUE</code>. La zone tarifaire est déterminée par le seul pays de destination ; si plusieurs zones sont cochées, la priorité retient CIMA, puis Maghreb, puis In Afrique, puis Out Afrique.
                 </p>
             </div>
         </div>
@@ -74,7 +74,7 @@
             <div class="form-grid two-col" style="margin-bottom: 1rem;">
                 <div class="form-group">
                     <label>Code zone *</label>
-                    <input type="text" id="newZoneCode" placeholder="ex: INTRA_AFRIQUE" maxlength="50">
+                    <input type="text" id="newZoneCode" placeholder="ex: AFRIQUE_CIMA" maxlength="50">
                 </div>
                 <div class="form-group">
                     <label>Nom *</label>

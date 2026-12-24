@@ -8,6 +8,10 @@ from decimal import Decimal
 
 # % sur tarif de base (même logique que calculateInsurancePremium)
 DEFAULT_SURPRIME_MOINS_18_PCT = Decimal("30")
+# Tranches seniors réglementaires grille MHC (appliquées à la PNT)
+DEFAULT_SURPRIME_65_74_PCT = Decimal("50")
+DEFAULT_SURPRIME_75_80_PCT = Decimal("100")
+# Conservés pour compatibilité (anciennes fiches produits / matrice SQL).
 DEFAULT_SURPRIME_70_75_PCT = Decimal("2")
 DEFAULT_SURPRIME_76_80_PCT = Decimal("2.5")
 DEFAULT_SURPRIME_81_89_PCT = Decimal("4")
@@ -23,16 +27,18 @@ DEFAULT_COEFFICIENT_81_89 = Decimal("1.04")
 
 # Libellés lignes matrice primes (admin)
 ZONE_ROW_LABELS_FR = {
-    "INTRA_AFRIQUE": "Intra-Afrique (hors RSA et Maghreb)",
-    "RSA_MAGHREB": "Spécial RSA et Maghreb",
-    "EXTRA_AFRIQUE": "Extra-Afrique (Chine, Émirats, Turquie, Inde, …)",
-    "INTER_AFRIQUE": "Inter-Afrique",
+    "AFRIQUE_CIMA": "Afrique CIMA",
+    "MAGHREB": "Maghreb",
+    "OUT_AFRIQUE": "Out Afrique",
+    "IN_AFRIQUE": "In Afrique",
 }
 
 DURATION_BAND_LABELS_FR = {
-    "1_7": "1 à 7 jours",
-    "8_15": "8 à 15 jours",
-    "16_30": "16 à 30 jours",
-    "31_60": "31 à 60 jours (2 mois)",
-    "61_90": "61 à 90 jours (3 mois)",
+    "1_7": "7 jours",
+    "8_14": "14 jours",
+    "15_30": "30 jours",
+    "31_60": "60 jours",
+    "61_90": "90 jours",
+    "91_183": "6 mois",
+    "184_366": "12 mois",
 }

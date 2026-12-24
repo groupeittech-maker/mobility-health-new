@@ -360,11 +360,11 @@ class TestProrogation:
         assert sous.date_fin.date() == TODAY + timedelta(days=13)
         assert avenant_service.build_avenant_pdf(db, result.avenant).read()[:4] == b"%PDF"
 
-    def test_prorogation_limited_to_92_days(self, db, test_user, test_product):
+    def test_prorogation_limited_to_366_days(self, db, test_user, test_product):
         sous = _souscription(db, test_user, test_product, start=-2, end=8)
         with pytest.raises(AvenantError):
             avenant_service.request_prorogation(
-                db, sous, test_user, nouvelle_date_fin=TODAY + timedelta(days=91), confirm=False,
+                db, sous, test_user, nouvelle_date_fin=TODAY + timedelta(days=370), confirm=False,
             )
 
     def test_prorogation_after_initial_end_refused(self, db, test_user, test_product):
@@ -417,7 +417,7 @@ class TestPolicyActionsApi:
             r = client.get(base + "/actions")
             assert r.status_code == 200, r.text
             assert r.json()["actions"]["modification"]["disponible"] is True
-            assert r.json()["duree_max_jours"] == 92
+            assert r.json()["duree_max_jours"] == 366
 
             body = {"nouvelle_date_fin": str(TODAY + timedelta(days=30))}
             r = client.post(base + "/actions/prorogation", json=body)

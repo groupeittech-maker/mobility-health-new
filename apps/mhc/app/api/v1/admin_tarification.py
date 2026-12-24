@@ -141,26 +141,30 @@ def get_canonical_voyage_zones(
 )
 def get_voyage_reference_tarifs(_: User = Depends(require_bo_permission(F_COMPTES_PRODUITS, LEVEL_EDITION))):
     """
-    Données affichées en admin : primes FCFA communes à tous les produits (grille JSON moteur)
-    et % de surprime âge par défaut (si champs produit non renseignés).
+    Données affichées en admin : grille MHC (PUN par zone × tranche), PNT = PUN × 1,85,
+    répartition PUN (Africa-Re 80 % / cédante 20 %, chargements courtier/MHC/marketing)
+    et surprimes âge réglementaires.
     """
-    from decimal import Decimal
-
     from app.core.tarification_defaults import (
-        DEFAULT_SURPRIME_70_75_PCT,
-        DEFAULT_SURPRIME_76_80_PCT,
-        DEFAULT_SURPRIME_81_89_PCT,
+        DEFAULT_SURPRIME_65_74_PCT,
+        DEFAULT_SURPRIME_75_80_PCT,
         DEFAULT_SURPRIME_MOINS_18_PCT,
         DURATION_BAND_LABELS_FR,
-        FRAIS_SERVICES_SUR_PRIME_PCT,
         ZONE_ROW_LABELS_FR,
     )
     from app.services.voyage_premium_calculator import (
+        COEFFICIENT_PNT,
+        GRILLE_PUN,
         GRILLE_TARIFAIRE_BASE,
+        TAUX_AFRICA_RE_PCT,
+        TAUX_CEDANTE_PCT,
+        TAUX_COURTIER_PCT,
+        TAUX_MARKETING_PCT,
+        TAUX_MHC_PCT,
         TRANCHES_DUREE,
     )
 
-    zones_order = list(GRILLE_TARIFAIRE_BASE.keys())
+    zones_order = list(GRILLE_PUN.keys())
     duration_bands = [
         {
             "code": code,
@@ -170,20 +174,12 @@ def get_voyage_reference_tarifs(_: User = Depends(require_bo_permission(F_COMPTE
         }
         for code, lo, hi in TRANCHES_DUREE
     ]
-    primes_fcfa = {
-        z: {k: int(v) for k, v in GRILLE_TARIFAIRE_BASE[z].items()}
+    pun_fcfa = {
+        z: {k: int(v) for k, v in GRILLE_PUN[z].items()}
         for z in zones_order
     }
-    # Indicatif 18–69 ans (sans surprime) : frais = 15 % de la prime grille
-    frais_fcfa = {
-        z: {
-            k: int(
-                (
-                    Decimal(primes_fcfa[z][k]) * FRAIS_SERVICES_SUR_PRIME_PCT / Decimal("100")
-                ).quantize(Decimal("1"))
-            )
-            for k in primes_fcfa[z]
-        }
+    pnt_fcfa = {
+        z: {k: int(v) for k, v in GRILLE_TARIFAIRE_BASE[z].items()}
         for z in zones_order
     }
     return {
@@ -192,29 +188,32 @@ def get_voyage_reference_tarifs(_: User = Depends(require_bo_permission(F_COMPTE
         "zones_order": zones_order,
         "zone_row_labels_fr": {k: ZONE_ROW_LABELS_FR.get(k, k) for k in zones_order},
         "duration_bands": duration_bands,
-        "primes_fcfa_by_zone": primes_fcfa,
-        "frais_fcfa_by_zone": frais_fcfa,
-        "frais_sur_prime_pct": str(FRAIS_SERVICES_SUR_PRIME_PCT),
+        "pun_fcfa_by_zone": pun_fcfa,
+        "primes_fcfa_by_zone": pnt_fcfa,
+        "pnt_coefficient": str(COEFFICIENT_PNT),
+        "repartition_pct": {
+            "africa_re": str(TAUX_AFRICA_RE_PCT),
+            "cedante": str(TAUX_CEDANTE_PCT),
+            "courtier": str(TAUX_COURTIER_PCT),
+            "mhc": str(TAUX_MHC_PCT),
+            "marketing_fees": str(TAUX_MARKETING_PCT),
+        },
         "default_surprimes_pct": {
             "moins_18": str(DEFAULT_SURPRIME_MOINS_18_PCT),
-            "70_75": str(DEFAULT_SURPRIME_70_75_PCT),
-            "76_80": str(DEFAULT_SURPRIME_76_80_PCT),
-            "81_89": str(DEFAULT_SURPRIME_81_89_PCT),
+            "65_74": str(DEFAULT_SURPRIME_65_74_PCT),
+            "75_80": str(DEFAULT_SURPRIME_75_80_PCT),
         },
         "surprime_labels_fr": [
             {"tranche": "Enfant de moins de 18 ans", "pct": str(DEFAULT_SURPRIME_MOINS_18_PCT)},
-            {"tranche": "Séniors 70 à 75 ans", "pct": str(DEFAULT_SURPRIME_70_75_PCT)},
-            {"tranche": "Séniors 76 à 80 ans", "pct": str(DEFAULT_SURPRIME_76_80_PCT)},
-            {"tranche": "Séniors 81 à 89 ans (et 90+)", "pct": str(DEFAULT_SURPRIME_81_89_PCT)},
+            {"tranche": "Séniors 65 à 74 ans", "pct": str(DEFAULT_SURPRIME_65_74_PCT)},
+            {"tranche": "Séniors 75 à 80 ans", "pct": str(DEFAULT_SURPRIME_75_80_PCT)},
         ],
-        "reference_18_69": (
-            f"0 % de surprime ; frais de services = {FRAIS_SERVICES_SUR_PRIME_PCT} % de la prime "
-            "(après surprime le cas échéant)"
-        ),
+        "surprime_apres_80": "Plus de 80 ans : souscription sur étude médicale (pas de tarif automatique).",
+        "reference_18_64": "0 % de surprime ; PNT = PUN × 1,85 (courtier 25 % + MHC 50 % + marketing 10 %)",
         "engine_note": (
-            "Zone tarifaire = parcours pays de résidence → pays de destination. "
-            "Frais de services = pourcentage fixe de la prime après surprime âge (voir frais_sur_prime_pct). "
-            "Le tableau admin des frais est indicatif pour 18–69 ans sans surprime. "
+            "Zone tarifaire = pays de destination. PNT = PUN × 1,85 ; la PUN se répartit "
+            "80 % Africa-Re / 20 % cédante. Les surprimes âge s'appliquent sur la PNT. "
+            "Taxes et coût de police s'ajoutent selon le paramétrage pays. "
             "Produits avec matrice `produit_prime_tarif` : logique inchangée."
         ),
     }

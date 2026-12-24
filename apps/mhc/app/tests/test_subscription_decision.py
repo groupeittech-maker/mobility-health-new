@@ -221,18 +221,18 @@ class TestSubscriptionDecisionEngineEvaluate:
         assert result.decision == "review"
         assert "medical" in result.review_steps
 
-    def test_reject_trip_longer_than_92_days(self):
+    def test_reject_trip_longer_than_max_days(self):
         sub = _subscription()
         result = SubscriptionDecisionEngine.evaluate(
             db=None,
             souscription=sub,
             user=_user(35),
             product=_product(duree_max=365),
-            project=_project(days=93),
+            project=_project(days=366),
             questionnaire=_questionnaire({}),
         )
         assert result.decision == "reject"
-        assert "92" in " ".join(result.reasons)
+        assert "365" in " ".join(result.reasons)
         assert sub.validation_finale_notes.startswith("Refus automatique")
 
     def test_reject_known_fraud(self):

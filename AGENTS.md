@@ -65,7 +65,7 @@ Voir `docs/CLOUD_AGENT_SETUP.md` pour la configuration dashboard.
   119 quittance de règlement, 120 quittance de ristourne. Numéro définitif attribué à l'émission (`PROV-…` avant).
 - Ristournes (`app/models/ristourne.py`) : calculées « à rembourser », confirmées par la finance
   (fonctionnalité `remboursement`, `finance-outbound.html#remboursements`) → quittance 120.
-- Durée max voyage : `MAX_TRIP_DAYS = 92` (`app/core/constants.py`).
+- Durée max voyage : `MAX_TRIP_DAYS = 366` (`app/core/constants.py`).
 - Tests ciblés rapides : `pytest app/tests/test_avenants.py app/tests/test_subscription_decision.py app/tests/test_subscription_cleanup.py -q --no-cov`
   (`--no-cov` évite l'échec `fail-under=90` sur un sous-ensemble).
 

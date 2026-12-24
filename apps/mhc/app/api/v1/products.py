@@ -246,18 +246,24 @@ async def get_product_quote(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Product not found or not active",
         )
-    detail = resolve_prime_tarif_detail(
-        db,
-        product_id=product_id,
-        age=age,
-        destination_country_id=destination_country_id,
-        destination_country_name=destination_country_name,
-        zone_code=zone_code,
-        duree_jours=duree_jours,
-        projet=None,
-        residence_country_id=residence_country_id,
-        user_pays_residence=residence_country_name,
-    )
+    try:
+        detail = resolve_prime_tarif_detail(
+            db,
+            product_id=product_id,
+            age=age,
+            destination_country_id=destination_country_id,
+            destination_country_name=destination_country_name,
+            zone_code=zone_code,
+            duree_jours=duree_jours,
+            projet=None,
+            residence_country_id=residence_country_id,
+            user_pays_residence=residence_country_name,
+        )
+    except VoyagePremiumValidationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={"message": str(e), "code": e.code},
+        ) from e
     taxe_list = []
     for t in detail.taxes or []:
         taxe_list.append({

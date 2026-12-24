@@ -160,7 +160,7 @@ def _validate_trip_window(
     *,
     start_for_duration: Optional[datetime] = None,
 ) -> None:
-    """Date de départ passée interdite (aujourd'hui autorisé) ; voyage ≤ 92 jours."""
+    """Date de départ passée interdite (aujourd'hui autorisé) ; voyage ≤ 366 jours."""
     if date_depart is not None and date_depart.date() < datetime.utcnow().date():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

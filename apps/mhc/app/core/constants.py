@@ -4,7 +4,7 @@ from decimal import Decimal
 
 # Durée maximale d'un voyage couvert (workflow MyMHC V3) : souscription,
 # modification et prorogation ne peuvent pas dépasser cette durée totale.
-MAX_TRIP_DAYS = 92
+MAX_TRIP_DAYS = 366
 
 # Version des CGU / politique de confidentialité affichées à l'inscription
 # (documents officiels MHC, nov. 2026). À incrémenter à chaque évolution des

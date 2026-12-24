@@ -43,6 +43,7 @@ class Souscription(Base, TimestampMixin):
     frais_services = Column(Numeric(12, 2), nullable=True)  # Taxe (frais de service MHC)
     taxes = Column(JSON, nullable=True, default=list)  # Taxes additionnelles [{nom, taux_pct, montant}, ...]
     taxes_total = Column(Numeric(12, 2), nullable=True)  # Total des taxes
+    tarification_detail = Column(JSON, nullable=True)  # grille MHC : zone, tranche, PUN, répartition
     canal_distribution = Column(String(20), nullable=False, default="assureur")  # assureur | courtier
     courtier_id = Column(Integer, ForeignKey("courtiers.id", ondelete="SET NULL"), nullable=True, index=True)
     date_debut = Column(DateTime, nullable=False)

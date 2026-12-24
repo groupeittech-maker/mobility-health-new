@@ -12,7 +12,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any, TYPE_CHECKING, List, Optional, Tuple
+from typing import Any, Dict, TYPE_CHECKING, List, Optional, Tuple
 
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -166,6 +166,8 @@ class PrimeTarifDetail:
     cout_police: Optional[Decimal] = None  # Coût de Police forfaitaire (part MHC)
     taxes_total: Optional[Decimal] = None
     taxes: List[Any] = field(default_factory=list)
+    pun: Optional[Decimal] = None  # Prime Unique Nette (grille MHC, hors chargements/taxes)
+    repartition: Optional[Dict[str, Decimal]] = None  # répartition PUN (Africa-Re 80 %, cédante 20 %, chargements)
 
 
 def _dec(x) -> Decimal:
@@ -261,19 +263,14 @@ def _row_has_explicit_age_band(row: ProduitPrimeTarif) -> bool:
 
 
 def _surprime_pct_produit(product: ProduitAssurance, age: Optional[int]) -> Decimal:
-    """% additionnel sur tarif de base (18–69 ans = 0 %).
+    """% additionnel sur tarif de base (18–64 ans = 0 % ; seniors 65–80 réglementaires).
 
     Les produits historiques portent souvent `0` en base sur les champs de surprime,
-    alors que métier attend les valeurs par défaut (mineur, senior...) tant qu'aucune
+    alors que métier attend les valeurs par défaut (mineur) tant qu'aucune
     surcharge spécifique n'a été configurée. On considère donc `NULL` et `0` comme
     "non paramétré" pour ces tranches.
     """
-    from app.core.tarification_defaults import (
-        DEFAULT_SURPRIME_70_75_PCT,
-        DEFAULT_SURPRIME_76_80_PCT,
-        DEFAULT_SURPRIME_81_89_PCT,
-        DEFAULT_SURPRIME_MOINS_18_PCT,
-    )
+    from app.core.tarification_defaults import DEFAULT_SURPRIME_MOINS_18_PCT
 
     if age is None:
         return Decimal("0")
@@ -288,14 +285,14 @@ def _surprime_pct_produit(product: ProduitAssurance, age: Optional[int]) -> Deci
 
     if age < 18:
         return _pct("surprime_moins_18_pct", DEFAULT_SURPRIME_MOINS_18_PCT)
-    if 70 <= age <= 75:
-        return _pct("surprime_70_75_pct", DEFAULT_SURPRIME_70_75_PCT)
-    if 76 <= age <= 80:
-        return _pct("surprime_76_80_pct", DEFAULT_SURPRIME_76_80_PCT)
-    if 81 <= age <= 89:
-        return _pct("surprime_81_89_pct", DEFAULT_SURPRIME_81_89_PCT)
-    if age >= 90:
-        return _pct("surprime_81_89_pct", DEFAULT_SURPRIME_81_89_PCT)
+    # Tranches seniors réglementaires (grille MHC) : non configurables par produit.
+    if 65 <= age <= 74:
+        return Decimal("50")
+    if 75 <= age <= 80:
+        return Decimal("100")
+    if age >= 81:
+        # Bloqué en amont (étude médicale) ; repli défensif.
+        return Decimal("100")
     return Decimal("0")
 
 
@@ -592,7 +589,9 @@ def resolve_prime_tarif_detail(
             duree_jours,
             nominal_age,
             surprime_resolver=_surprime_from_product,
-            frais_services_pct=frais_services_pct,
+            # La PNT inclut déjà les chargements courtier/MHC/marketing (×1,85) :
+            # pas de frais de services additionnels sur ce moteur.
+            frais_services_pct=Decimal("0"),
             taxes=active_taxes,
             cout_police=cout_police,
         )
@@ -619,6 +618,8 @@ def resolve_prime_tarif_detail(
             cout_police=voyage_res.cout_police,
             taxes_total=voyage_res.taxes_total,
             taxes=voyage_res.taxes,
+            pun=voyage_res.pun,
+            repartition=voyage_res.repartition,
         )
 
     zone_id = _resolve_zone_id(db, dcid, zone_code)
