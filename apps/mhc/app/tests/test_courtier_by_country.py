@@ -10,7 +10,7 @@
 
 import pytest
 
-from app.core.courtier_country import normalize_pays, resolve_courtier_for_pays
+from app.core.courtier_country import normalize_pays, pays_key, resolve_courtier_for_pays
 from app.core.enums import Role
 from app.core.security import get_password_hash
 from app.models.assureur import Assureur
@@ -67,11 +67,29 @@ def test_normalize_pays_accents_case():
     assert normalize_pays(None) == ""
 
 
+def test_pays_key_code_iso():
+    assert pays_key("CG") == "CG"
+    assert pays_key("cg") == "CG"
+    assert pays_key("congo") == "CG"
+    assert pays_key(" CONGO ") == "CG"
+    assert pays_key("Sénégal") == "SN"
+    assert pays_key("Côte d'Ivoire") == "CI"
+    assert pays_key("Atlantide") == "atlantide"
+
+
 def test_resolve_courtier_normalise(db):
     c = _mk_courtier(db, "Courtier Gabon", "Gabon")
     assert resolve_courtier_for_pays(db, "  GABON ").id == c.id
     assert resolve_courtier_for_pays(db, "gabon").id == c.id
+    # Code ISO ↔ nom libre (les pays_residence prod sont des codes ISO,
+    # les pays courtiers des libellés)
+    assert resolve_courtier_for_pays(db, "GA").id == c.id
     assert resolve_courtier_for_pays(db, "Atlantide") is None
+
+
+def test_resolve_courtier_code_sur_libelle(db):
+    c = _mk_courtier(db, "Courtier CI", "Côte d'Ivoire")
+    assert resolve_courtier_for_pays(db, "CI").id == c.id
 
 
 # ---------------------------------------------------------------------------
