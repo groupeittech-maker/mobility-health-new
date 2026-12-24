@@ -19,6 +19,7 @@ class UserModel {
   final String role;
   final int? hospitalId;
   final String? hospitalNom;
+  final bool mustChangePassword;
 
   UserModel({
     required this.id,
@@ -40,6 +41,7 @@ class UserModel {
     required this.role,
     this.hospitalId,
     this.hospitalNom,
+    this.mustChangePassword = false,
   });
 
   String get displayName => fullName ?? username;
@@ -79,6 +81,7 @@ class UserModel {
       role: (json['role'] as String? ?? 'user').toLowerCase(),
       hospitalId: json['hospital_id'] as int?,
       hospitalNom: json['hospital_nom'] as String?,
+      mustChangePassword: json['must_change_password'] as bool? ?? false,
     );
   }
 }

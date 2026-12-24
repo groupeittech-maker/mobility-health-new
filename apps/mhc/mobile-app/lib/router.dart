@@ -143,6 +143,10 @@ final appRouter = GoRouter(
       builder: (context, state) => const SecurityScreen(),
     ),
     GoRoute(
+      path: '/force-change-password',
+      builder: (context, state) => const SecurityScreen(forced: true),
+    ),
+    GoRoute(
       path: '/settings',
       builder: (context, state) => const SettingsScreen(),
     ),

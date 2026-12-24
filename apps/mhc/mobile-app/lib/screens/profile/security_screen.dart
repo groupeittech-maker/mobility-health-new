@@ -17,7 +17,12 @@ import '../../core/storage/token_storage.dart';
 /// (ancien + nouveau + confirmation), fermeture des autres sessions,
 /// lien vers « mot de passe oublié ».
 class SecurityScreen extends StatefulWidget {
-  const SecurityScreen({super.key});
+  /// [forced] : affichage obligatoire à la première connexion d'un compte
+  /// créé par un administrateur — pas de retour arrière, redirection vers
+  /// l'espace du rôle une fois le mot de passe défini.
+  const SecurityScreen({super.key, this.forced = false});
+
+  final bool forced;
 
   @override
   State<SecurityScreen> createState() => _SecurityScreenState();
@@ -76,6 +81,23 @@ class _SecurityScreenState extends State<SecurityScreen> {
       _currentCtrl.clear();
       _newCtrl.clear();
       _confirmCtrl.clear();
+      if (widget.forced && mounted) {
+        await context.read<AuthProvider>().refreshUser();
+        if (!mounted) return;
+        final user = context.read<AuthProvider>().currentUser;
+        if (user == null) {
+          context.go('/login');
+          return;
+        }
+        if (user.isMedecinReferentMh) {
+          context.go('/referent');
+        } else if (user.isAmMedicalRole) {
+          context.go('/am');
+        } else {
+          context.go('/home');
+        }
+        return;
+      }
       setState(() => _success =
           'Mot de passe modifié. Les autres appareils ont été déconnectés.');
     } catch (e) {
@@ -123,10 +145,23 @@ class _SecurityScreenState extends State<SecurityScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: const MhAppBar(title: 'Sécurité'),
+      appBar: MhAppBar(
+        title: widget.forced ? 'Nouveau mot de passe requis' : 'Sécurité',
+        showBack: !widget.forced,
+        showBell: !widget.forced,
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
         children: [
+          if (widget.forced)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Pour des raisons de sécurité, vous devez définir un mot de '
+                'passe personnel avant d’accéder à votre espace.',
+                style: TextStyle(color: AppColors.mutedText, fontSize: 13),
+              ),
+            ),
           MHSurfaceCard(
             padding: const EdgeInsets.all(16),
             child: Column(

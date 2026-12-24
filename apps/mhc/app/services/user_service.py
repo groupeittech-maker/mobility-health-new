@@ -209,6 +209,7 @@ class UserService:
             role=role,
             is_active=is_active,
             is_superuser=role == Role.ADMIN,
+            must_change_password=created_by_id is not None,
             role_id=role_id,
             hospital_id=hospital_id,
             reassureur_id=reassureur_id,

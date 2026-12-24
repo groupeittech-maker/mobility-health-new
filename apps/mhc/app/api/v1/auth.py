@@ -335,6 +335,7 @@ class Token(BaseModel):
     access_token: str
     refresh_token: str
     token_type: str = "bearer"
+    must_change_password: bool = False
 
 
 class TokenData(BaseModel):
@@ -417,6 +418,7 @@ class UserResponse(BaseModel):
     contact_urgence: str | None = None
     is_active: bool
     role: str
+    must_change_password: bool = False
     hospital_id: int | None = None
     hospital_nom: str | None = None
     email_verified: bool = False
@@ -470,7 +472,20 @@ class GetMaskedEmailRequest(BaseModel):
     username_or_email: str
 
 
+# Chemins accessibles tant que le mot de passe provisoire n'a pas été changé.
+PASSWORD_CHANGE_ALLOWED_PREFIXES = (
+    "/api/v1/auth/me",
+    "/api/v1/auth/change-password",
+    "/api/v1/auth/logout",
+    "/api/v1/auth/refresh",
+    "/api/v1/auth/forgot-password",
+    "/api/v1/auth/verify-reset-code",
+    "/api/v1/auth/reset-password",
+)
+
+
 def get_current_user(
+    request: Request,
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ):
@@ -492,7 +507,9 @@ def get_current_user(
                COALESCE(CAST(role AS TEXT), 'user') AS role_str,
                pays_residence, nationalite, numero_passeport,
                nom_contact_urgence, contact_urgence,
-               COALESCE(session_version, 0) AS sv
+               COALESCE(session_version, 0) AS sv,
+               COALESCE(must_change_password, false) AS mcp,
+               COALESCE(is_superuser, false) AS is_superuser
         FROM users WHERE username = :u LIMIT 1
     """)
     row = db.execute(q, {"u": username}).fetchone()
@@ -508,6 +525,13 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User is inactive"
+        )
+    if row.mcp and not any(
+        request.url.path.startswith(p) for p in PASSWORD_CHANGE_ALLOWED_PREFIXES
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="PASSWORD_CHANGE_REQUIRED",
         )
     role_str = (row.role_str or "user").lower().strip()
     return SimpleNamespace(
@@ -529,6 +553,8 @@ def get_current_user(
         nom_contact_urgence=getattr(row, "nom_contact_urgence", None),
         contact_urgence=getattr(row, "contact_urgence", None),
         numero_whatsapp=getattr(row, "numero_whatsapp", None),
+        must_change_password=bool(getattr(row, "mcp", False)),
+        is_superuser=bool(getattr(row, "is_superuser", False)),
     )
 
 
@@ -723,7 +749,8 @@ async def login(
                COALESCE(email_verified, false) AS email_verified,
                COALESCE(CAST(role AS TEXT), 'user') AS role_str,
                COALESCE(failed_login_attempts, 0) AS failed_attempts,
-               locked_until, COALESCE(session_version, 0) AS sv, last_device_id
+               locked_until, COALESCE(session_version, 0) AS sv, last_device_id,
+        COALESCE(must_change_password, false) AS mcp
         FROM users
         WHERE username = :u OR email = :u
         LIMIT 1
@@ -873,7 +900,8 @@ async def login(
         return {
             "access_token": access_token,
             "refresh_token": refresh_token,
-            "token_type": "bearer"
+            "token_type": "bearer",
+            "must_change_password": bool(getattr(row, "mcp", False)),
         }
     except HTTPException:
         raise
@@ -1003,7 +1031,7 @@ async def change_password(
     if not is_valid:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_message)
     db.execute(
-        text("UPDATE users SET hashed_password = :h WHERE id = :id"),
+        text("UPDATE users SET hashed_password = :h, must_change_password = false WHERE id = :id"),
         {"h": get_password_hash(body.new_password), "id": current_user.id},
     )
     db.commit()
@@ -1125,6 +1153,8 @@ async def get_current_user_info(
         "nom_contact_urgence": getattr(current_user, "nom_contact_urgence", None),
         "contact_urgence": getattr(current_user, "contact_urgence", None),
         "is_active": current_user.is_active,
+        "is_superuser": getattr(current_user, "is_superuser", False),
+        "must_change_password": getattr(current_user, "must_change_password", False),
         "role": role_str,
         "hospital_id": getattr(current_user, "hospital_id", None),
         "hospital_nom": hospital_nom,
@@ -1415,6 +1445,7 @@ async def reset_password(
     
     # Update password
     user.hashed_password = get_password_hash(request.new_password)
+    user.must_change_password = False
     db.commit()
     
     # Delete token to prevent reuse

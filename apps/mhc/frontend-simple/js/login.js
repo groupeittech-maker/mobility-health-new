@@ -311,7 +311,18 @@ document.addEventListener('DOMContentLoaded', async function() {
             if (data.refresh_token) {
                 localStorage.setItem('refresh_token', data.refresh_token);
             }
-            
+
+            // Compte créé par un administrateur : changement de mot de passe obligatoire
+            if (data.must_change_password) {
+                localStorage.setItem('must_change_password', '1');
+                showAlert('Changement de mot de passe requis avant la première connexion.', 'warning');
+                setTimeout(() => {
+                    window.location.replace('force-change-password.html');
+                }, 800);
+                return;
+            }
+            localStorage.removeItem('must_change_password');
+
             // Récupérer les infos utilisateur
             const apiUrl2 = window.API_BASE_URL || 'https://srv1324425.hstgr.cloud/api/v1';
             const userResponse = await fetch(`${apiUrl2}/auth/me`, {

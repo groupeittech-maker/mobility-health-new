@@ -1038,6 +1038,7 @@ async def reset_user_password(
         )
 
     user.hashed_password = get_password_hash(password_reset.new_password)
+    user.must_change_password = True
     db.commit()
 
     return {"message": "Password reset successfully"}

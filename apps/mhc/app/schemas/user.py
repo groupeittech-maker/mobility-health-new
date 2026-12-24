@@ -41,6 +41,7 @@ class UserUpdate(BaseModel):
 class UserResponse(UserBase):
     id: int
     is_superuser: bool
+    must_change_password: bool = False
     role_id: Optional[int] = None
     created_by_id: Optional[int] = None
     created_at: datetime

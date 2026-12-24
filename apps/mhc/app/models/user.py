@@ -48,6 +48,7 @@ class User(Base, TimestampMixin):
     contact_urgence = Column(String(30), nullable=True)
     is_active = Column(Boolean, default=True)
     is_superuser = Column(Boolean, default=False)
+    must_change_password = Column(Boolean, nullable=False, default=False, server_default="false")
     role = Column(RoleColumn, default=Role.USER, nullable=False)
     role_id = Column(Integer, ForeignKey("roles.id", ondelete="SET NULL"), nullable=True, index=True)
     hospital_id = Column(Integer, ForeignKey("hospitals.id", ondelete="SET NULL"), nullable=True, index=True)

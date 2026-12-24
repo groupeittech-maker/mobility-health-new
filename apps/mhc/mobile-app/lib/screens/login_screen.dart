@@ -94,6 +94,10 @@ class _LoginScreenState extends State<LoginScreen> {
         _passwordController.text,
       );
       if (!mounted) return;
+      if (user.mustChangePassword) {
+        context.go('/force-change-password');
+        return;
+      }
       if (user.isMedecinReferentMh) {
         context.go('/referent');
         WidgetsBinding.instance.addPostFrameCallback((_) {
