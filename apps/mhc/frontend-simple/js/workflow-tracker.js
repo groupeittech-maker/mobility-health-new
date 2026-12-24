@@ -20,9 +20,9 @@
     ];
 
     const ACTORS = {
-        1: 'Assuré', 2: 'Centre des opérations MHC', 3: 'Médecin référent', 4: 'Centre des opérations',
-        5: 'Centre des opérations', 6: 'Réception de l’hôpital', 7: 'Médecin référent', 8: 'Automatique',
-        9: 'Médecin référent', 10: 'Médecin référent', 11: 'Médecin référent',
+        1: 'Bénéficiaire', 2: 'Centre des opérations MHC', 3: 'Médecin-conseil', 4: 'Centre des opérations',
+        5: 'Centre des opérations', 6: 'Réception de l’hôpital', 7: 'Médecin-conseil', 8: 'Automatique',
+        9: 'Médecin-conseil', 10: 'Médecin-conseil', 11: 'Médecin-conseil',
         12: 'Médecin hospitalier → médecin-conseil', 13: 'Comptable de l’hôpital',
         14: 'Médecin-conseil', 15: 'Affaires médicales MHC', 16: 'Comptabilité MHC',
     };

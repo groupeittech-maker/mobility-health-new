@@ -480,7 +480,7 @@
 <div id="mhSosAlertModal" class="modal mh-sos-alert-modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="mhSosAlertModalTitle">
   <div class="modal-content mh-sos-alert-modal__content">
     <div class="modal-header">
-      <h3 id="mhSosAlertModalTitle" class="mh-sos-alert-modal__title">Alerte SOS — Patient assuré</h3>
+      <h3 id="mhSosAlertModalTitle" class="mh-sos-alert-modal__title">Alerte SOS — Patient bénéficiaire</h3>
       <button type="button" class="close" id="mhSosAlertModalClose" aria-label="Fermer">&times;</button>
     </div>
     <div id="mhSosAlertModalBody" class="mh-sos-alert-modal__body"></div>
@@ -519,8 +519,8 @@
         const photoUrl = alert.user_photo_url || null;
         const initials = getPatientInitials(assurNom);
         const photoHtml = photoUrl
-            ? `<img src="${escapeHtml(photoUrl)}" alt="Photo du patient assuré" class="mh-sos-alert-modal__photo" width="104" height="104">`
-            : `<span class="mh-sos-alert-modal__avatar" aria-label="Patient assuré, initiales">${escapeHtml(initials)}</span>`;
+            ? `<img src="${escapeHtml(photoUrl)}" alt="Photo du patient bénéficiaire" class="mh-sos-alert-modal__photo" width="104" height="104">`
+            : `<span class="mh-sos-alert-modal__avatar" aria-label="Patient bénéficiaire, initiales">${escapeHtml(initials)}</span>`;
         const assurAgeLine = assurAge !== null ? ` • ${assurAge} an(s)` : '';
         const contactLine =
             contactNom || contactTel
@@ -528,7 +528,7 @@
                 : '';
         const medecinLine =
             medecinNom || medecinTel
-                ? `<p><strong>Médecin référent à contacter :</strong> ${escapeHtml(medecinNom || '—')}${medecinTel ? ' • ' + escapeHtml(medecinTel) : ''}</p>`
+                ? `<p><strong>Médecin-conseil à contacter :</strong> ${escapeHtml(medecinNom || '—')}${medecinTel ? ' • ' + escapeHtml(medecinTel) : ''}</p>`
                 : '';
         const hospLine = hospital
             ? `<p><strong>Hôpital :</strong> ${escapeHtml(hospital.nom)}${distance ? ` (${distance})` : ''}</p>`
@@ -536,14 +536,14 @@
 
         return `
             <div class="mh-sos-alert-modal__badge" role="status">Cas à prendre en charge</div>
-            <p class="mh-sos-alert-modal__intro">Alerte SOS — le patient assuré ci-dessous nécessite une prise en charge immédiate.</p>
+            <p class="mh-sos-alert-modal__intro">Alerte SOS — le patient bénéficiaire ci-dessous nécessite une prise en charge immédiate.</p>
             <div class="mh-sos-alert-modal__numero">${escapeHtml(numero)}</div>
             <p class="mh-sos-alert-modal__statusline muted">${escapeHtml(getStatusLabel(alert.statut))} • ${escapeHtml(getPriorityLabel(alert.priorite))}</p>
             <div class="mh-sos-alert-modal__divider"></div>
-            <div class="mh-sos-alert-modal__patient" role="region" aria-label="Identité du patient assuré">
+            <div class="mh-sos-alert-modal__patient" role="region" aria-label="Identité du patient bénéficiaire">
                 ${photoHtml}
                 <div>
-                    <p class="mh-sos-alert-modal__name"><strong>Patient assuré :</strong> ${escapeHtml(assurNom)}${escapeHtml(assurAgeLine)}</p>
+                    <p class="mh-sos-alert-modal__name"><strong>Patient bénéficiaire :</strong> ${escapeHtml(assurNom)}${escapeHtml(assurAgeLine)}</p>
                     <p class="muted">N° souscription : ${escapeHtml(numeroSouscription)}</p>
                     <p class="mh-sos-alert-modal__phone">Téléphone : ${escapeHtml(assurTel)}</p>
                 </div>

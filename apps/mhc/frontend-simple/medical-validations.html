@@ -55,7 +55,7 @@
         <div class="card">
             <div class="card-h">Rapports médicaux (<span id="rc">0</span>)</div>
             <table>
-                <thead><tr><th>Date du séjour</th><th>Assuré</th><th>Type</th><th>Motif</th><th>Statut</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Date du séjour</th><th>Bénéficiaire</th><th>Type</th><th>Motif</th><th>Statut</th><th>Actions</th></tr></thead>
                 <tbody id="reportsBody"><tr><td colspan="6" style="color:#8a8fa3">Chargement…</td></tr></tbody>
             </table>
         </div>
@@ -63,7 +63,7 @@
         <div class="card">
             <div class="card-h">Documents de prise en charge (<span id="dc">0</span>)</div>
             <table>
-                <thead><tr><th>Document</th><th>N°</th><th>Assuré</th><th>Sinistre</th><th>Groupe attendu</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Document</th><th>N°</th><th>Bénéficiaire</th><th>Sinistre</th><th>Groupe attendu</th><th>Actions</th></tr></thead>
                 <tbody id="docsBody"><tr><td colspan="6" style="color:#8a8fa3">Chargement…</td></tr></tbody>
             </table>
         </div>
@@ -185,7 +185,7 @@
                 + ' · soumis le ' + fmtDateTime(r.created_at) + (r.escalated ? ' · ESCALADÉ' : '');
             $('dwBody').innerHTML =
                 '<div class="mv-meta">' +
-                '<span><strong>Assuré :</strong> ' + esc(r.assure_nom || '—') + '</span>' +
+                '<span><strong>Bénéficiaire :</strong> ' + esc(r.assure_nom || '—') + '</span>' +
                 (r.motif_consultation ? '<span><strong>Motif consultation :</strong> ' + esc(r.motif_consultation) + '</span>' : '') +
                 (r.motif_hospitalisation ? '<span><strong>Motif hospitalisation :</strong> ' + esc(r.motif_hospitalisation) + '</span>' : '') +
                 '</div>' +

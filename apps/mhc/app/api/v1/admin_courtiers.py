@@ -89,12 +89,35 @@ def _sync_courtier_agents(db: Session, courtier_id: int, type_agent: str, agent_
         agent = db.query(User).filter(User.id == agent_id).first()
         if agent:
             _validate_courtier_agent_role(agent, expected)
+    current_ids = {
+        row.user_id
+        for row in db.query(CourtierAgent).filter(
+            CourtierAgent.courtier_id == courtier_id,
+            CourtierAgent.type_agent == type_agent,
+        ).all()
+    }
     db.query(CourtierAgent).filter(
         CourtierAgent.courtier_id == courtier_id,
         CourtierAgent.type_agent == type_agent,
     ).delete()
     for agent_id in agent_ids or []:
         db.add(CourtierAgent(courtier_id=courtier_id, user_id=agent_id, type_agent=type_agent))
+
+    # T2 : e-mail de rattachement aux agents nouvellement liés.
+    newly_attached = set(agent_ids or []) - current_ids
+    if newly_attached:
+        import logging
+        _logger = logging.getLogger(__name__)
+        courtier_nom = db.query(Courtier.nom).filter(Courtier.id == courtier_id).scalar() or "votre intermédiaire"
+        from app.services.user_service import UserService
+        for agent_id in newly_attached:
+            agent = db.query(User).filter(User.id == agent_id).first()
+            if not agent:
+                continue
+            try:
+                UserService.send_assignment_email(agent, courtier_nom, "intermédiaire")
+            except Exception as e:
+                _logger.warning(f"Email de rattachement non envoyé à l'agent {agent_id}: {e}")
 
 
 @router.get("", response_model=List[CourtierResponse])

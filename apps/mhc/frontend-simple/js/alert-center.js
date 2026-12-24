@@ -188,9 +188,9 @@
         }
 
         document.getElementById('dpAssure').innerHTML =
-            '<h4>👤 Informations assuré</h4>' +
+            '<h4>👤 Informations bénéficiaire</h4>' +
             '<div class="dp-row"><span class="k">Nom complet</span><span class="v">' + (as.nom || '—') + '</span></div>' +
-            '<div class="dp-row"><span class="k">N° assuré</span><span class="v">' + (as.numero_souscription || '—') + '</span></div>' +
+            '<div class="dp-row"><span class="k">N° bénéficiaire</span><span class="v">' + (as.numero_souscription || '—') + '</span></div>' +
             '<div class="dp-row"><span class="k">Âge</span><span class="v">' + (as.age ? as.age + ' ans' : '—') + '</span></div>' +
             '<div class="dp-row"><span class="k">Téléphone</span><span class="v">' + (as.telephone || '—') + '</span></div>' +
             (a.telephone_contact ? '<div class="dp-row"><span class="k">📞 N° à rappeler</span><span class="v">' + a.telephone_contact + '</span></div>' : '') +
@@ -382,7 +382,7 @@
         }
     };
 
-    // ------- Déclaration manuelle (assuré au téléphone) -------
+    // ------- Déclaration manuelle (bénéficiaire au téléphone) -------
     const DECLARE_ROLES = ['medecin_referent_mh', 'agent_medical_mhc', 'superviseur_affaires_medicales', 'admin'];
     let declareSelectedUserId = null;
     let declareSearchTimer = null;
@@ -417,7 +417,7 @@
         });
         if (!res.ok) { box.innerHTML = '<div class="muted">Recherche impossible (HTTP ' + res.status + ')</div>'; return; }
         const users = await res.json();
-        if (!users.length) { box.innerHTML = '<div class="muted">Aucun assuré trouvé.</div>'; return; }
+        if (!users.length) { box.innerHTML = '<div class="muted">Aucun bénéficiaire trouvé.</div>'; return; }
         box.innerHTML = users.map(u =>
             '<div class="declare-item' + (u.souscription_active ? '' : ' disabled') + '" data-uid="' + u.id + '" data-tel="' + (u.telephone || '') + '">' +
             '<strong>' + (u.nom || '—') + '</strong> <span class="muted">' + (u.email || '') + ' ' + (u.telephone || '') + '</span>' +

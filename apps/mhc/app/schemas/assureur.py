@@ -40,6 +40,7 @@ class AssureurBase(BaseModel):
     agents_production_ids: Optional[List[int]] = None
     agents_sinistre_ids: Optional[List[int]] = None
     agents_medicaux_ids: Optional[List[int]] = None
+    agents_souscription_ids: Optional[List[int]] = None  # assistants de souscription (assistant_souscription)
 
 
 class AssureurCreate(AssureurBase):
@@ -58,6 +59,7 @@ class AssureurUpdate(BaseModel):
     agents_production_ids: Optional[List[int]] = None
     agents_sinistre_ids: Optional[List[int]] = None
     agents_medicaux_ids: Optional[List[int]] = None
+    agents_souscription_ids: Optional[List[int]] = None
 
 
 class AssureurResponse(AssureurBase):

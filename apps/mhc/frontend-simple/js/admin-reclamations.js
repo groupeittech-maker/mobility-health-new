@@ -1,5 +1,5 @@
 /* Réclamations back-office (workflow V3 §8.1) : file de traitement, changements
- * de statut, messages à l'assuré. La contestation crée une réclamation liée. */
+ * de statut, messages au bénéficiaire. La contestation crée une réclamation liée. */
 
 const REC_STATUT_LABELS = {
     recue: 'Reçue',
@@ -59,7 +59,7 @@ function renderReclamationsTable() {
             <thead>
                 <tr>
                     <th>Référence</th>
-                    <th>Assuré</th>
+                    <th>Bénéficiaire</th>
                     <th>Catégorie</th>
                     <th>Objet</th>
                     <th>Statut</th>
@@ -97,12 +97,12 @@ async function openReclamation(id) {
     document.getElementById('reclamationModalTitle').textContent = `${r.reference} — ${r.objet || ''}`;
     const hist = (r.historique || []).map((e) => `
         <li style="margin-bottom:0.5rem;">
-            <span class="muted-text">${_recDate(e.date)} • ${e.auteur_est_assure ? 'Assuré' : 'MHC'}${e.type === 'statut' ? ' • statut' : ''}</span><br>
+            <span class="muted-text">${_recDate(e.date)} • ${e.auteur_est_assure ? 'Bénéficiaire' : 'MHC'}${e.type === 'statut' ? ' • statut' : ''}</span><br>
             ${_recEsc(e.type === 'statut' ? (e.statut_libelle || REC_STATUT_LABELS[e.statut] || e.statut) : (e.message || ''))}
         </li>`).join('');
     document.getElementById('reclamationModalBody').innerHTML = `
         <div class="personal-info-grid" style="margin-bottom:0.8rem;">
-            <div class="personal-info-item"><span class="personal-info-label">Assuré</span>
+            <div class="personal-info-item"><span class="personal-info-label">Bénéficiaire</span>
                 <strong class="personal-info-value">${_recEsc((r.coordonnees && r.coordonnees.nom) || '—')}</strong></div>
             <div class="personal-info-item"><span class="personal-info-label">E-mail</span>
                 <strong class="personal-info-value">${_recEsc((r.coordonnees && r.coordonnees.email) || '—')}</strong></div>
@@ -118,7 +118,7 @@ async function openReclamation(id) {
         <ul style="list-style:none;padding:0;">${hist || '<li class="muted-text">—</li>'}</ul>
         <div class="form-group" style="margin-top:0.8rem;">
             <label for="reclamationMessage">Message / commentaire</label>
-            <textarea id="reclamationMessage" rows="3" class="form-control" placeholder="Message envoyé à l'assuré ou motif interne…"></textarea>
+            <textarea id="reclamationMessage" rows="3" class="form-control" placeholder="Message envoyé au bénéficiaire ou motif interne…"></textarea>
         </div>`;
     document.getElementById('reclamationModalActions').innerHTML = _recActionsHtml(r);
     document.getElementById('reclamationModal').classList.add('open');

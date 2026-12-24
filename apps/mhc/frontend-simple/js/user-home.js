@@ -1,4 +1,4 @@
-// Shell d'accueil assuré — calqué sur l'écran d'accueil mobile (home_screen).
+// Shell d'accueil bénéficiaire — calqué sur l'écran d'accueil mobile (home_screen).
 // 3 onglets : Souscription / Alerte SOS / Historique.
 //   - Souscription : métriques (user-dashboard.js) + partenaires + nouvelle souscription.
 //   - Alerte SOS   : même écran que SosScreen mobile (éligibilité, bouton SOS,

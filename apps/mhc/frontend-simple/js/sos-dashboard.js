@@ -1527,7 +1527,7 @@ function createAlertPopupContent(alert) {
         ? `<div class="map-popup-line"><strong>Personne à contacter :</strong> ${escapeHtml(contactNom || '—')}${contactTel ? ' • ' + escapeHtml(contactTel) : ''}</div>`
         : '';
     const medecinLine = (medecinNom || medecinTel)
-        ? `<div class="map-popup-line"><strong>Médecin référent à contacter :</strong> ${escapeHtml(medecinNom || '—')}${medecinTel ? ' • ' + escapeHtml(medecinTel) : ''}</div>`
+        ? `<div class="map-popup-line"><strong>Médecin-conseil à contacter :</strong> ${escapeHtml(medecinNom || '—')}${medecinTel ? ' • ' + escapeHtml(medecinTel) : ''}</div>`
         : '';
 
     return `
@@ -1541,9 +1541,9 @@ function createAlertPopupContent(alert) {
             <div class="map-popup-patient">
                 ${photoHtml}
                 <div class="map-popup-patient-text">
-                    <div class="map-popup-assure">Assuré : ${escapeHtml(assurNom)}${assurAgeLine}</div>
+                    <div class="map-popup-assure">Bénéficiaire : ${escapeHtml(assurNom)}${assurAgeLine}</div>
                     <div class="map-popup-meta muted">N° souscription : ${escapeHtml(numeroSouscription)}</div>
-                    <div class="map-popup-tel">Téléphone assuré : ${escapeHtml(assurTel)}</div>
+                    <div class="map-popup-tel">Téléphone bénéficiaire : ${escapeHtml(assurTel)}</div>
                 </div>
             </div>
             ${contactLine}

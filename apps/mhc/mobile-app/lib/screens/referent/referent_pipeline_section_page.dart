@@ -314,7 +314,7 @@ class _ReferentPipelineSectionPageState extends State<ReferentPipelineSectionPag
         final a = item.alerte;
         final id = item.alerteId;
         final numero = a['numero_alerte']?.toString() ?? '#$id';
-        final patient = a['user_full_name']?.toString() ?? 'Assuré';
+        final patient = a['user_full_name']?.toString() ?? 'Bénéficiaire';
         final priorite = a['priorite']?.toString() ?? '';
         final created = a['created_at'];
         String dateStr = '';

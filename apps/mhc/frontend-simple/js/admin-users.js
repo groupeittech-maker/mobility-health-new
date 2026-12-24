@@ -66,7 +66,7 @@ const ROLE_OPTIONS = [
     { value: 'agent_sinistre_mh', label: 'Agent sinistre MH' },
     { value: 'agent_sinistre_assureur', label: 'Agent sinistre assureur' },
     { value: 'agent_reception_hopital', label: "Agent réception hôpital" },
-    { value: 'medecin_referent_mh', label: 'Médecin référent MH' },
+    { value: 'medecin_referent_mh', label: 'Médecin-conseil MH' },
     { value: 'medecin_hopital', label: 'Médecin hôpital' },
     // Profils internes MHC (matrice Edition/Contrôle/Consultation)
     { value: 'superviseur_technique', label: 'Superviseur technique' },
@@ -189,7 +189,7 @@ let allUsers = [];
 const roleFilterParam = new URLSearchParams(window.location.search).get('role');
 
 const ROLE_PAGE_TITLES = {
-    user: 'Assurés',
+    user: 'Bénéficiaires',
     medecin_referent_mh: 'Médecins-conseil',
     doctor: 'Médecins',
     medecin_hopital: 'Médecins hôpital',
@@ -214,7 +214,7 @@ function applyRoleFilterTitle() {
     if (searchInput) searchInput.placeholder = 'Rechercher par nom, email, username ou rôle...';
 }
 
-// Agrégats métier des assurés (vue role=user) : nb de dossiers + dernière activité.
+// Agrégats métier des bénéficiaires (vue role=user) : nb de dossiers + dernière activité.
 let assuresActivity = {};
 let assuresActivityLoaded = false;
 

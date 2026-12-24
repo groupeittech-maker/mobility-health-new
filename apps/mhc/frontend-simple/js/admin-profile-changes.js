@@ -40,7 +40,7 @@ function renderProfileChangesTable() {
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Assuré</th>
+                    <th>Bénéficiaire</th>
                     <th>Champs demandés</th>
                     <th>Pièce</th>
                     <th>Statut</th>

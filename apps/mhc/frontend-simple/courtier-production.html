@@ -46,7 +46,7 @@
             </div>
 
             <div class="table-toolbar">
-                <input type="text" id="subscriptionSearchInput" placeholder="Rechercher par numéro de souscription ou assuré">
+                <input type="text" id="subscriptionSearchInput" placeholder="Rechercher par numéro de souscription ou bénéficiaire">
                 <select id="subscriptionStatusFilter" aria-label="Filtrer par statut">
                     <option value="all">Tous les statuts</option>
                     <option value="en_attente">En attente</option>
@@ -63,7 +63,7 @@
                     <thead>
                         <tr>
                             <th>N° de souscription</th>
-                            <th>Assuré</th>
+                            <th>Bénéficiaire</th>
                             <th>Produit</th>
                             <th>Date de début</th>
                             <th>Date de fin</th>
@@ -114,8 +114,8 @@
             </div>
             <form id="subscriptionForm">
                 <div class="form-group">
-                    <label for="clientSearchInput">Assuré (email, nom ou téléphone) *</label>
-                    <input id="clientSearchInput" placeholder="Rechercher un assuré (min. 3 caractères)…" autocomplete="off">
+                    <label for="clientSearchInput">Bénéficiaire (email, nom ou téléphone) *</label>
+                    <input id="clientSearchInput" placeholder="Rechercher un bénéficiaire (min. 3 caractères)…" autocomplete="off">
                     <input type="hidden" id="subscriptionClientId" required>
                     <ul id="clientSearchResults" class="client-search-results"></ul>
                     <p class="muted" id="clientSelectedLabel"></p>

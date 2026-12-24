@@ -331,7 +331,7 @@
                     <input type="text" id="voyageDuree" readonly value="Calcul automatique" class="mh-muted">
                 </div>
 
-                <div class="mh-sub-title">Qui est le voyageur assuré ? *</div>
+                <div class="mh-sub-title">Qui est le voyageur bénéficiaire ? *</div>
                 <div class="mh-radio-row"><input type="radio" name="voyageur" id="voyageurAdult" value="adult" checked><label for="voyageurAdult">Moi (adulte)</label></div>
                 <div class="mh-radio-row"><input type="radio" name="voyageur" id="voyageurWithChildren" value="with_children"><label for="voyageurWithChildren">Moi + enfants mineurs</label></div>
                 <div class="mh-radio-row"><input type="radio" name="voyageur" id="voyageurChildOnly" value="child_only"><label for="voyageurChildOnly">Un enfant mineur seul</label></div>
@@ -424,9 +424,9 @@
                 <div class="form-group" id="motifWrap_voyage_medical" style="display:none;"><label for="motif_voyage_medical">Précisez le motif *</label><input type="text" id="motif_voyage_medical" maxlength="500"></div>
                 <div class="form-group"><label>6. Pratiquez-vous une activité sportive à titre professionnel ?</label><div class="mh-yesno" data-q="activite_sportive_pro"><button type="button" class="mh-chip" data-v="oui">Oui</button><button type="button" class="mh-chip" data-v="non">Non</button></div></div>
                 <div class="form-group" id="motifWrap_activite_sportive_pro" style="display:none;"><label for="motif_activite_sportive_pro">Précisez le motif *</label><input type="text" id="motif_activite_sportive_pro" maxlength="500"></div>
-                <div class="mh-notice danger" id="pregnancyNotice" style="display:none;">Vous n'êtes pas éligible pour être assuré par nos services (grossesse de plus de 5 mois).</div>
+                <div class="mh-notice danger" id="pregnancyNotice" style="display:none;">Vous n'êtes pas éligible pour être bénéficiaire de nos services (grossesse de plus de 5 mois).</div>
             </div>
-            <!-- Questionnaire de santé de chaque enfant assuré (un par voyageur, §4.1) -->
+            <!-- Questionnaire de santé de chaque enfant bénéficiaire (un par voyageur, §4.1) -->
             <div id="childrenQuestionnaires"></div>
             <div class="mh-card">
                 <div class="mh-check-row"><input type="checkbox" id="declarationSante"><label for="declarationSante">Je déclare que les informations fournies sont exactes et complètes.</label></div>

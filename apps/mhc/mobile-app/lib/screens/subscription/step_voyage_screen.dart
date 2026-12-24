@@ -575,7 +575,7 @@ class _StepVoyageScreenState extends State<StepVoyageScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Qui est le voyageur assuré ? *',
+                'Qui est le voyageur bénéficiaire ? *',
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: AppColors.secondary,
@@ -590,7 +590,7 @@ class _StepVoyageScreenState extends State<StepVoyageScreen> {
                   setState(() {
                     _voyagePourEnfant = v == 'child_only';
                     _avecMineurs = v == 'with_children';
-                    // Changer de « voyageur assuré » retire aussi les photos
+                    // Changer de « voyageur bénéficiaire » retire aussi les photos
                     // de passeport des enfants qui ne voyagent plus.
                     if (!_voyagePourEnfant && _enfantsVoyageurs.isNotEmpty) {
                       final paths = <String>{};

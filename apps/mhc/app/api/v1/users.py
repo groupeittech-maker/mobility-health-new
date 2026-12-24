@@ -28,6 +28,8 @@ from app.models.notification import Notification
 from app.services.email_delivery import dispatch_email, EmailDeliveryError
 from app.services.user_service import UserService
 from app.models.attestation import Attestation
+from app.models.hospital import Hospital
+from app.models.reassureur import Reassureur
 from app.models.souscription import Souscription
 from app.schemas.attestation import AttestationResponse
 from pydantic import BaseModel, EmailStr, field_serializer
@@ -301,6 +303,19 @@ async def create_user(
         created_by_id=current_user.id,  # Lien avec l'admin qui crée le compte
         send_welcome_email=True
     )
+
+    # T2 : e-mail de rattachement si le compte est créé déjà lié à une structure.
+    for field, model, structure_type in (
+        ("hospital_id", Hospital, "partenaire-santé"),
+        ("reassureur_id", Reassureur, "réassureur"),
+    ):
+        structure_id = getattr(user, field, None)
+        if structure_id:
+            structure_nom = db.query(model.nom).filter(model.id == structure_id).scalar() or str(structure_id)
+            try:
+                UserService.send_assignment_email(user, structure_nom, structure_type)
+            except Exception as e:
+                logger.warning(f"Email de rattachement non envoyé à {user.email}: {e}")
 
     return user
 
@@ -918,6 +933,8 @@ async def update_user(
                 ),
             )
 
+    old_structure_ids = {"hospital_id": user.hospital_id, "reassureur_id": user.reassureur_id}
+
     # Update fields
     for field, value in update_data.items():
         if field in ("date_naissance", "validite_passeport"):
@@ -936,6 +953,19 @@ async def update_user(
 
     db.commit()
     db.refresh(user)
+
+    # T2 : e-mail lors d'un rattachement à une structure (partenaire-santé, réassureur).
+    for field, model, structure_type in (
+        ("hospital_id", Hospital, "partenaire-santé"),
+        ("reassureur_id", Reassureur, "réassureur"),
+    ):
+        new_value = getattr(user, field, None)
+        if field in update_data and new_value and new_value != old_structure_ids.get(field):
+            structure_nom = db.query(model.nom).filter(model.id == new_value).scalar() or str(new_value)
+            try:
+                UserService.send_assignment_email(user, structure_nom, structure_type)
+            except Exception as e:
+                logger.warning(f"Email de rattachement non envoyé à {user.email}: {e}")
 
     return user
 

@@ -86,7 +86,7 @@
         const as = d.assure || {};
         $('insuredName').textContent = as.nom || '—';
         $('insuredInitials').textContent = (as.nom || 'U').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-        $('insuredType').textContent = as.type_contrat ? `Assuré — ${as.type_contrat}` : 'Assuré principal';
+        $('insuredType').textContent = as.type_contrat ? `Bénéficiaire — ${as.type_contrat}` : 'Bénéficiaire principal';
         $('kvNumeroAssure').textContent = as.numero_assure || '—';
         $('kvNaissance').textContent = as.date_naissance ? `${as.date_naissance}${as.age != null ? ` (${as.age} ans)` : ''}` : '—';
         $('kvNationalite').textContent = as.nationalite || '—';
@@ -262,7 +262,7 @@
             html: '<div style="width:18px;height:18px;border-radius:50%;background:#e23d3d;border:3px solid #fff;box-shadow:0 0 0 2px #e23d3d"></div>',
             iconSize: [18, 18], iconAnchor: [9, 9],
         });
-        L.marker([a.latitude, a.longitude], { icon: pin }).addTo(map).bindPopup("Position de l'assuré");
+        L.marker([a.latitude, a.longitude], { icon: pin }).addTo(map).bindPopup("Position du bénéficiaire");
         facilities.forEach(h => {
             if (h.latitude == null || h.longitude == null) return;
             const hico = L.divIcon({

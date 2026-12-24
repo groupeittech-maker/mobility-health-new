@@ -1504,7 +1504,7 @@ body[data-backoffice] main .table-wrapper:has(.finance-table) {
                 radial-gradient(farthest-side at 100% 50%, rgba(90,76,180,0.12), transparent) right / 14px 100% no-repeat;
 }
 
-/* Recherche assuré — souscription pour un tiers */
+/* Recherche bénéficiaire — souscription pour un tiers */
 .client-search-results {
     list-style: none;
     margin: 4px 0 0;
@@ -1532,7 +1532,7 @@ body[data-backoffice] main .table-wrapper:has(.finance-table) {
     cursor: default;
 }
 
-/* Déclaration manuelle d'alerte — résultats de recherche assuré */
+/* Déclaration manuelle d'alerte — résultats de recherche bénéficiaire */
 .declare-results { max-height: 220px; overflow-y: auto; margin-bottom: 0.9rem; }
 .declare-item {
     padding: 0.55rem 0.7rem;

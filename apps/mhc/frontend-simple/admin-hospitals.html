@@ -110,7 +110,7 @@
         <div class="dashboard-header">
             <div>
                 <h2>Gestion des hôpitaux</h2>
-                <p class="muted">Créer un hôpital, choisir son médecin référent et assigner les équipes de réception et de comptabilité.</p>
+                <p class="muted">Créer un hôpital, choisir son médecin-conseil et assigner les équipes de réception et de comptabilité.</p>
             </div>
             <button class="btn btn-primary" id="resetFormBtn" data-requires-permission="comptes_partenaires_sante:edition">+ Nouvel hôpital</button>
         </div>
@@ -139,7 +139,7 @@
                         <thead>
                             <tr>
                                 <th>Hôpital</th>
-                                <th>Médecin référent</th>
+                                <th>Médecin-conseil</th>
                                 <th>Réception</th>
                                 <th>Comptabilité</th>
                                 <th>Contact</th>
@@ -220,7 +220,7 @@
                         <input type="number" step="0.000001" id="longitude" name="longitude" placeholder="15.27" min="-180" max="180" required>
                     </div>
                     <div class="form-group">
-                        <label for="medecinReferentSelect">Médecin référent</label>
+                        <label for="medecinReferentSelect">Médecin-conseil</label>
                         <select id="medecinReferentSelect" name="medecin_referent_id">
                             <option value="">-- Sélectionner --</option>
                         </select>

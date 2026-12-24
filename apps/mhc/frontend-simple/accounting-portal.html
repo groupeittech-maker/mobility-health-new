@@ -71,7 +71,7 @@
             </section>
 
             <div class="table-toolbar">
-                <input type="text" id="searchInput" placeholder="Assuré, assureur, produit, N° souscription ou référence paiement">
+                <input type="text" id="searchInput" placeholder="Bénéficiaire, assureur, produit, N° souscription ou référence paiement">
                 <select id="statusFilter" aria-label="Filtrer par statut">
                     <option value="all">Tous les statuts</option>
                     <option value="provisional">Reçu provisoire - attestation provisoire</option>
@@ -86,11 +86,11 @@
                         <thead>
                             <tr>
                                 <th>N° souscription</th>
-                                <th>Assuré</th>
+                                <th>Bénéficiaire</th>
                                 <th>Référence</th>
                                 <th class="num">Part assureur</th>
                                 <th class="num">Commission courtier</th>
-                                <th class="num">Reversé assuré</th>
+                                <th class="num">Reversé bénéficiaire</th>
                                 <th class="num">Part réassureur</th>
                                 <th class="num">Commission MHC</th>
                                 <th class="num">Total encaissé</th>
@@ -149,7 +149,7 @@
                             <option value="montant_courtier">Commission courtier</option>
                             <option value="montant_reassureur">Part réassureur</option>
                             <option value="montant_mh">Part MHC nette</option>
-                            <option value="montant_assure">Reversé assuré</option>
+                            <option value="montant_assure">Reversé bénéficiaire</option>
                         </select>
                     </label>
                     <label class="filters-field">
@@ -214,7 +214,7 @@
                             <th class="num" data-share="montant_courtier">Commission<br>courtier (FCFA)</th>
                             <th class="num" data-share="montant_reassureur">Part réassureur<br>(FCFA)</th>
                             <th class="num" data-share="montant_mh">Part MHC nette<br>(FCFA)</th>
-                            <th class="num" data-share="montant_assure">Reversé assuré<br>(FCFA)</th>
+                            <th class="num" data-share="montant_assure">Reversé bénéficiaire<br>(FCFA)</th>
                         </tr>
                     </thead>
                     <tbody id="recapTableBody">
@@ -227,7 +227,7 @@
                 * Les montants sont agrégés depuis les transactions de souscription encaissées :
                 prime nette totale répartie entre assureur (participation), courtier (commission),
                 réassureur et la part nette MHC.
-                « Reversé assuré » concerne les dossiers remboursés (90 % à l'assuré).
+                « Reversé bénéficiaire » concerne les dossiers remboursés (90 % au bénéficiaire).
             </p>
         </section>
 
@@ -269,7 +269,7 @@
                             <tr>
                                 <th>Facture</th>
                                 <th>Sinistre</th>
-                                <th>Assuré</th>
+                                <th>Bénéficiaire</th>
                                 <th>Hôpital</th>
                                 <th>Montant TTC</th>
                                 <th>Statut</th>

@@ -230,7 +230,7 @@ function alertHandledByReception(alert) {
 
 function getAlertsForCurrentTab() {
     // à traiter : aucune action réception — en attente de validation : action
-    // faite, en attente du médecin référent — orientés : validés ou clôturés.
+    // faite, en attente du médecin-conseil — orientés : validés ou clôturés.
     const toTreat = assignedAlerts.filter((a) => !alertHandledByReception(a));
     const pendingValidation = assignedAlerts.filter(
         (a) => alertHandledByReception(a) && !a.is_validated && a.statut !== 'resolue'
@@ -801,7 +801,7 @@ const RECEPTION_NOTIFICATION_TYPES = {
     alert_validated_by_referent: {
         label: 'Dossier validé',
         icon: '✅',
-        defaultMessage: 'Le médecin référent MH a validé le dossier. Vous pouvez orienter l\'assuré vers un médecin hospitalier.',
+        defaultMessage: 'Le médecin-conseil MH a validé le dossier. Vous pouvez orienter le bénéficiaire vers un médecin hospitalier.',
     },
 };
 

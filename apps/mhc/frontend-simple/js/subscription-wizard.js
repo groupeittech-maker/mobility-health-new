@@ -1022,7 +1022,7 @@
         wrap.style.display = state.medicalAnswers[q] === 'oui' ? 'block' : 'none';
     }
 
-    // ---------- Questionnaire santé par enfant (un par assuré, §4.1) ----------
+    // ---------- Questionnaire santé par enfant (un par bénéficiaire, §4.1) ----------
     const CHILD_MEDICAL_QUESTIONS = [
         ['malade_12_mois', 'A-t-il(elle) été malade au cours des 12 derniers mois ?'],
         ['maladie_chronique', 'Souffre-t-il(elle) d\'une maladie chronique ?'],
@@ -1097,7 +1097,7 @@
         if (a.enceinte === 'oui') {
             const months = parseInt($('moisGrossesse').value, 10);
             if (isNaN(months) || months < 1) { showMessage('Veuillez indiquer le nombre de mois de grossesse.', 'error'); return; }
-            if (months > 5) { showMessage('Vous n\'êtes pas éligible pour être assuré par nos services (grossesse de plus de 5 mois).', 'error'); return; }
+            if (months > 5) { showMessage('Vous n\'êtes pas éligible pour être bénéficiaire de nos services (grossesse de plus de 5 mois).', 'error'); return; }
         }
         if (Object.values(a).some((v) => v === null)) {
             showMessage('Veuillez répondre à toutes les questions médicales.', 'error');
@@ -1276,7 +1276,7 @@
     }
 
     // ---------- Étape 5 : Paiement ----------
-    // Récapitulatif avant paiement (§4.1 étape 8) : personnes assurées,
+    // Récapitulatif avant paiement (§4.1 étape 8) : personnes bénéficiaires,
     // destination, dates, réponses santé et montant total.
     function renderRecap() {
         const box = $('recapCard');
@@ -1284,7 +1284,7 @@
         const kids = childAssures();
         const personnes = [
             `${(state.tierUser || state.user || {}).prenom || ''} ${(state.tierUser || state.user || {}).nom || (state.tierUser || state.user || {}).full_name || ''}`.trim()
-                || 'Assuré principal',
+                || 'Bénéficiaire principal',
             ...kids.map((m) => `${m.prenom || ''} ${m.nom}`.trim() || 'Enfant'),
         ];
         const answerLabel = (v) => (v === 'oui' ? 'Oui' : v === 'non' ? 'Non' : '—');
@@ -1309,7 +1309,7 @@
         });
         box.innerHTML = `
             <div class="mh-sub-title">Récapitulatif de souscription</div>
-            <div class="mh-muted" style="margin-bottom:6px;"><strong>Assurés :</strong> ${escapeHtml(personnes.join(', '))}</div>
+            <div class="mh-muted" style="margin-bottom:6px;"><strong>Bénéficiaires :</strong> ${escapeHtml(personnes.join(', '))}</div>
             <div class="mh-muted" style="margin-bottom:6px;"><strong>Destination :</strong> ${escapeHtml(`${state.voyageData?.destinationCityName || ''}${state.voyageData?.destinationCountryName ? ', ' + state.voyageData.destinationCountryName : ''}`)}</div>
             <div class="mh-muted" style="margin-bottom:6px;"><strong>Dates :</strong> ${escapeHtml(fmtDateInput((state.voyageData?.dateDepart || '').slice(0, 10)))} → ${escapeHtml(fmtDateInput((state.voyageData?.dateRetour || '').slice(0, 10)))} (${state.voyageData?.dureeJours || '?'} jours)</div>
             <div class="mh-muted" style="margin-bottom:6px;"><strong>Réponses santé :</strong> ${escapeHtml(principalAnswers.join(' · '))}${state.medicalAnswers.enceinte === 'oui' ? ` (${escapeHtml($('moisGrossesse').value)} mois)` : ''}</div>

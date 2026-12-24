@@ -194,7 +194,7 @@ async function loadMedecins() {
         }
         state.medecins = Array.isArray(doctors) ? doctors : [];
     } catch (error) {
-        console.error('Erreur lors du chargement des médecins référents:', error);
+        console.error('Erreur lors du chargement des médecins-conseil:', error);
         state.medecins = [];
     }
 }
@@ -221,7 +221,7 @@ async function loadAccountants() {
 
 async function loadHospitalDoctorsChoices() {
     try {
-        // Uniquement les médecins hospitaliers (pas les médecins génériques ni les médecins référents MH)
+        // Uniquement les médecins hospitaliers (pas les médecins génériques ni les médecins-conseil MH)
         const medecinsHopital = await apiCall('/users?role=medecin_hopital&limit=500');
         state.hospitalDoctorsChoices = Array.isArray(medecinsHopital) ? medecinsHopital : [];
     } catch (error) {
@@ -562,7 +562,7 @@ function plotHospitalsOnMap() {
             <div class="map-popup">
                 <strong>${escapeHtml(hospital.nom)}</strong>
                 <div>${escapeHtml(hospital.ville || '')}</div>
-                <div class="muted">${escapeHtml(hospital.medecin_referent?.full_name || 'Médecin référent non défini')}</div>
+                <div class="muted">${escapeHtml(hospital.medecin_referent?.full_name || 'Médecin-conseil non défini')}</div>
             </div>
         `;
         const marker = L.circleMarker([lat, lon], {

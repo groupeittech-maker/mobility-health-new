@@ -103,12 +103,12 @@ const DEFAULT_EXCLUSIONS = [
     {
         reference: 'Exclusion 1',
         exclusion:
-            'Les dommages consécutifs à une faute intentionnelle ou dolosive de l’assuré, le suicide ou la tentative de suicide de l’assuré',
+            'Les dommages consécutifs à une faute intentionnelle ou dolosive du bénéficiaire, le suicide ou la tentative de suicide du bénéficiaire',
     },
     {
         reference: 'Exclusion 2',
         exclusion:
-            'Les dommages consécutifs à la consommation d’alcool et/ou l’absorption par l’assuré de médicaments, drogues ou stupéfiants, non prescrits médicalement',
+            'Les dommages consécutifs à la consommation d’alcool et/ou l’absorption par le bénéficiaire de médicaments, drogues ou stupéfiants, non prescrits médicalement',
     },
     {
         reference: 'Exclusion 3',

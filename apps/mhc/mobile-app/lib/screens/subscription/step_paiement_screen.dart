@@ -765,7 +765,7 @@ class _StepPaiementScreenState extends State<StepPaiementScreen> {
           const Divider(height: 24),
           _recapRow('Destination', widget.recapDestination),
           _recapRow('Dates', widget.recapDates),
-          _recapRow('Assuré', widget.recapAssure),
+          _recapRow('Bénéficiaire', widget.recapAssure),
           _recapRow(
             'Montant',
             '${widget.montant.toStringAsFixed(0)} XAF',

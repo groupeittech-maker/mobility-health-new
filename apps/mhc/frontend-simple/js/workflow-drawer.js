@@ -1,5 +1,5 @@
 // Tiroir latéral « dossier » partagé — même présentation que les dossiers
-// assuré MHC (admin-subscriptions.js) : overlay mh-modal-overlay + tiroir
+// bénéficiaire MHC (admin-subscriptions.js) : overlay mh-modal-overlay + tiroir
 // dossier-drawer ancré à droite, cartes dossier-grid, steps et docs.
 // Usage :
 //   MhWorkflowDrawer.open({ title, badgeHtml });
@@ -197,7 +197,7 @@
             : '';
 
         const grid = `<div class="dossier-grid">
-            ${card('Assuré',
+            ${card('Bénéficiaire',
                 row('Nom', assureInfos.full_name) +
                 row('Email', assureInfos.email) +
                 row('Téléphone', assureInfos.telephone))}
@@ -300,7 +300,7 @@
                 row('N° sinistre', sinistre.numero_sinistre) +
                 row("N° d'alerte", (sinistre.alerte || {}).numero_alerte) +
                 row('Statut', sinistre.statut))}
-            ${card('Assuré',
+            ${card('Bénéficiaire',
                 row('Nom', user.full_name || user.email) +
                 row('Produit', produit))}
         </div>`;

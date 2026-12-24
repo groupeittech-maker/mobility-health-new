@@ -138,7 +138,7 @@ class DashboardScreenState extends State<DashboardScreen>
   String _holderName(SubscriptionModel s) {
     final n = _ecards[s.id]?['holder_name']?.toString() ?? '';
     if (n.isNotEmpty) return n;
-    return _displayName.isNotEmpty ? _displayName : 'Assuré MHC';
+    return _displayName.isNotEmpty ? _displayName : 'Bénéficiaire MHC';
   }
 
   /// « Du … au … » comme sur l'attestation d'assurance.
@@ -577,7 +577,7 @@ class _CoverageEmpty extends StatelessWidget {
         const SizedBox(height: 10),
         // Carte du bénéficiaire même sans police (pas de validité ni de numéro).
         MhEcard(
-          holderName: holderName.isNotEmpty ? holderName : 'Assuré MHC',
+          holderName: holderName.isNotEmpty ? holderName : 'Bénéficiaire MHC',
           policyNumber: null,
           validityLabel: null,
           photoBytes: photoBytes,

@@ -538,6 +538,57 @@ class UserService:
         )
         
         logger.info(f"Email de bienvenue envoyé à {user.email}")
+
+    @staticmethod
+    def send_assignment_email(user: User, structure_nom: str, structure_type: str):
+        """E-mail envoyé lors du rattachement de l'utilisateur à une structure
+        (assureur, intermédiaire, réassureur, partenaire-santé, TPA) —
+        contient le nom de la structure et le profil du compte."""
+        from app.core.permissions import ROLE_LABELS
+
+        role_key = user.role.value if hasattr(user.role, "value") else str(user.role or "")
+        profil = ROLE_LABELS.get(role_key, role_key)
+
+        subject = f"Rattachement à {structure_nom} — Mobility Health Care"
+        body_html = f"""
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="UTF-8"></head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+            <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
+                <div style="background-color: #4E267C; color: white; padding: 20px; text-align: center; border-radius: 5px 5px 0 0;">
+                    <h1>Rattachement à une structure</h1>
+                </div>
+                <div style="background-color: #f9f9f9; padding: 30px; border-radius: 0 0 5px 5px;">
+                    <p>Bonjour {user.full_name or user.username},</p>
+                    <p>Votre compte Mobility Health Care a été rattaché à la structure suivante :</p>
+                    <ul>
+                        <li><strong>Structure :</strong> {structure_nom} ({structure_type})</li>
+                        <li><strong>Profil :</strong> {profil}</li>
+                    </ul>
+                    <p>Vous pouvez vous connecter et agir pour le compte de cette structure selon les droits de votre profil.</p>
+                    <p>Cordialement,<br>L'équipe Mobility Health Care</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+        body_text = (
+            f"Rattachement à une structure\n\n"
+            f"Bonjour {user.full_name or user.username},\n\n"
+            f"Votre compte Mobility Health Care a été rattaché à la structure suivante :\n"
+            f"- Structure : {structure_nom} ({structure_type})\n"
+            f"- Profil : {profil}\n\n"
+            f"Cordialement,\nL'équipe Mobility Health Care"
+        )
+        dispatch_email(
+            to_email=user.email,
+            subject=subject,
+            body_html=body_html,
+            body_text=body_text,
+            user_id=user.id,
+        )
+        logger.info(f"Email de rattachement envoyé à {user.email} ({structure_nom})")
     
     @staticmethod
     def send_verification_email(user: User, verification_code: str):

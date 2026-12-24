@@ -5,7 +5,7 @@
  * Le questionnaire enregistre chaque réponse sous deux noms (snake_case et
  * camelCase) et les réponses détaillées par voyageur dans `adult` / `enfants` :
  * le rendu déduplique et présente une ligne par question, « Oui » en tête avec
- * les personnes concernées et la précision de l'assuré.
+ * les personnes concernées et la précision du bénéficiaire.
  */
 (function () {
     'use strict';
@@ -152,7 +152,7 @@
                 if (precision) {
                     details.push(`<span class="health-decl__detail-label">Précision</span> ${escapeHtml(String(precision))}`);
                 } else if (key !== 'enceinte') {
-                    details.push('<span class="health-decl__detail-missing">Aucune précision fournie par l’assuré</span>');
+                    details.push('<span class="health-decl__detail-missing">Aucune précision fournie par le bénéficiaire</span>');
                 }
             }
             const badgeText =
@@ -191,7 +191,7 @@
         if (responses.date_soumission) {
             const d = new Date(responses.date_soumission);
             const when = Number.isNaN(d.getTime()) ? '' : ` le ${escapeHtml(d.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }))}`;
-            meta.push(`Déclaré${responses.declaration_sante ? ' et certifié exact' : ''} par l’assuré${when}`);
+            meta.push(`Déclaré${responses.declaration_sante ? ' et certifié exact' : ''} par le bénéficiaire${when}`);
         }
 
         // Les « Oui » remontent en tête de liste.
@@ -199,7 +199,7 @@
         const html = `
         <div class="health-decl">
             <div class="health-decl__head">
-                ${photoUrl ? `<img class="health-decl__photo" src="${photoUrl.replace(/"/g, '&quot;')}" alt="Photo de l’assuré">` : ''}
+                ${photoUrl ? `<img class="health-decl__photo" src="${photoUrl.replace(/"/g, '&quot;')}" alt="Photo du bénéficiaire">` : ''}
                 <div class="health-decl__summary health-decl__summary--${yesCount ? 'alert' : 'ok'}">${summary}</div>
             </div>
             <ul class="health-decl__list">${rows.map((row) => row.html).join('')}</ul>

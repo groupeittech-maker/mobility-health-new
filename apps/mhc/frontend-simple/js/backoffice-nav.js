@@ -76,7 +76,7 @@
             icon: 'users',
             internalOnly: true,
             children: [
-                { label: 'Liste des assurés', href: 'admin-users.html?role=user', feature: 'comptes_utilisateurs', badge: 'inscriptions_attente' },
+                { label: 'Liste des bénéficiaires', href: 'admin-users.html?role=user', feature: 'comptes_utilisateurs', badge: 'inscriptions_attente' },
                 { label: 'Modifications de profil', href: 'admin-profile-changes.html', feature: 'comptes_utilisateurs', badge: 'profils_attente' },
             ],
         },
@@ -371,7 +371,7 @@
             '</button>' +
             '<div class="bo-search">' +
             '  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8a8fa3" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-            '  <input type="search" placeholder="Rechercher un assuré, un dossier, un établissement..." aria-label="Recherche">' +
+            '  <input type="search" placeholder="Rechercher un bénéficiaire, un dossier, un établissement..." aria-label="Recherche">' +
             '</div>' +
             '<div class="bo-top-actions">' +
             '  <button class="bo-lang" type="button">FR <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg></button>' +

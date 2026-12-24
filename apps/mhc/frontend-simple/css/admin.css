@@ -6731,7 +6731,7 @@ body.sos-alerts-map-page #alertsMap .leaflet-popup-content:has(.map-popup-alert)
 
 
 
-/* Séparation claire avis médicaux / alertes SOS (médecin référent MH) */
+/* Séparation claire avis médicaux / alertes SOS (médecin-conseil MH) */
 
 .validation-block {
 
@@ -9163,7 +9163,7 @@ body.sos-alerts-map-page #alertsMap .leaflet-popup-content:has(.map-popup-alert)
 
 
 
-/* Médecin référent — validations alertes SOS (cartes compactes, une ligne de méta) */
+/* Médecin-conseil — validations alertes SOS (cartes compactes, une ligne de méta) */
 
 .referent-validation-card-list {
 

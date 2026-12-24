@@ -319,7 +319,7 @@ const _VALIDATE_API_BY_STEP = {
     production: (id, data) => adminSubscriptionsAPI.approveFinal(id, data),
 };
 const _STEP_LABELS = {
-    medecin: 'Validation médicale (médecin référent MH)',
+    medecin: 'Validation médicale (médecin-conseil MH)',
     technique: 'Validation technique',
     production: 'Validation finale (agent de production MHC)',
 };

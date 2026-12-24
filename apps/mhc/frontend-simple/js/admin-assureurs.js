@@ -54,6 +54,7 @@ let agentsComptablesCache = [];
 let agentsProductionCache = [];
 let agentsSinistreCache = [];
 let agentsMedicauxCache = [];
+let agentsSouscriptionCache = [];
 let selectedAssureurId = null;
 
 const elements = {};
@@ -74,6 +75,7 @@ function cacheDom() {
     elements.agentsProductionSelect = document.getElementById('agentsProductionSelect');
     elements.agentsSinistreSelect = document.getElementById('agentsSinistreSelect');
     elements.agentsMedicauxSelect = document.getElementById('agentsMedicauxSelect');
+    elements.agentsSouscriptionSelect = document.getElementById('agentsSouscriptionSelect');
     elements.assureurPreview = document.getElementById('assureurPreview');
     elements.saveAssureurBtn = document.getElementById('saveAssureurBtn');
     elements.refreshBtn = document.getElementById('refreshAssureursBtn');
@@ -116,6 +118,7 @@ function attachEvents() {
     elements.agentsProductionSelect?.addEventListener('change', () => updatePreviewCard());
     elements.agentsSinistreSelect?.addEventListener('change', () => updatePreviewCard());
     elements.agentsMedicauxSelect?.addEventListener('change', () => updatePreviewCard());
+    elements.agentsSouscriptionSelect?.addEventListener('change', () => updatePreviewCard());
 }
 
 async function initAdminAssureursPage() {
@@ -128,7 +131,8 @@ async function initAdminAssureursPage() {
             loadAgents('agent_comptable_assureur', 'comptables'),
             loadAgents('agent_production_assureur', 'production'),
             loadAgents('agent_sinistre_assureur', 'sinistre'),
-            loadAgents('agent_medical_assureur', 'medicaux')
+            loadAgents('agent_medical_assureur', 'medicaux'),
+            loadAgents('assistant_souscription', 'souscription')
         ]);
     } catch (error) {
         console.error('Erreur initialisation assureurs:', error);
@@ -177,6 +181,9 @@ async function loadAgents(role, type) {
         } else if (type === 'medicaux') {
             agentsMedicauxCache = agents;
             populateAgentsSelect(elements.agentsMedicauxSelect, agents, 'medicaux');
+        } else if (type === 'souscription') {
+            agentsSouscriptionCache = agents;
+            populateAgentsSelect(elements.agentsSouscriptionSelect, agents, 'souscription');
         }
     } catch (error) {
         console.error(`Erreur chargement agents ${type}:`, error);
@@ -321,7 +328,8 @@ async function selectAssureur(assureurId) {
         loadAgents('agent_comptable_assureur', 'comptables'),
         loadAgents('agent_production_assureur', 'production'),
         loadAgents('agent_sinistre_assureur', 'sinistre'),
-        loadAgents('agent_medical_assureur', 'medicaux')
+        loadAgents('agent_medical_assureur', 'medicaux'),
+        loadAgents('assistant_souscription', 'souscription')
     ]);
     
     // Sélectionner les agents existants
@@ -330,6 +338,7 @@ async function selectAssureur(assureurId) {
         const agentsProduction = assureur.agents.filter(a => a.type_agent === 'production').map(a => String(a.id));
         const agentsSinistre = assureur.agents.filter(a => a.type_agent === 'sinistre').map(a => String(a.id));
         const agentsMedicaux = assureur.agents.filter(a => a.type_agent === 'medical').map(a => String(a.id));
+        const agentsSouscription = assureur.agents.filter(a => a.type_agent === 'souscription').map(a => String(a.id));
         
         Array.from(elements.agentsComptablesSelect.options).forEach(opt => {
             opt.selected = agentsComptables.includes(opt.value);
@@ -342,6 +351,9 @@ async function selectAssureur(assureurId) {
         });
         Array.from(elements.agentsMedicauxSelect.options).forEach(opt => {
             opt.selected = agentsMedicaux.includes(opt.value);
+        });
+        Array.from(elements.agentsSouscriptionSelect?.options || []).forEach(opt => {
+            opt.selected = agentsSouscription.includes(opt.value);
         });
     } else if (assureur.agent_comptable_id) {
         // Rétrocompatibilité avec l'ancien champ
@@ -369,13 +381,15 @@ async function resetAssureurForm() {
     Array.from(elements.agentsProductionSelect.options).forEach(opt => opt.selected = false);
     Array.from(elements.agentsSinistreSelect.options).forEach(opt => opt.selected = false);
     Array.from(elements.agentsMedicauxSelect.options).forEach(opt => opt.selected = false);
+    Array.from(elements.agentsSouscriptionSelect?.options || []).forEach(opt => opt.selected = false);
     
     // Recharger les agents disponibles (sans exclusion)
     await Promise.all([
         loadAgents('agent_comptable_assureur', 'comptables'),
         loadAgents('agent_production_assureur', 'production'),
         loadAgents('agent_sinistre_assureur', 'sinistre'),
-        loadAgents('agent_medical_assureur', 'medicaux')
+        loadAgents('agent_medical_assureur', 'medicaux'),
+        loadAgents('assistant_souscription', 'souscription')
     ]);
     
     elements.formTitle.textContent = 'Nouvel assureur';
@@ -448,6 +462,10 @@ function updatePreviewCard() {
         .map(opt => opt.value)
         .filter(v => v)
         .map(id => getAgentLabel(id, agentsMedicauxCache));
+    const agentsSouscription = Array.from(elements.agentsSouscriptionSelect?.selectedOptions || [])
+        .map(opt => opt.value)
+        .filter(v => v)
+        .map(id => getAgentLabel(id, agentsSouscriptionCache));
 
     elements.assureurPreview.innerHTML = `
         ${logoImg}
@@ -460,6 +478,7 @@ function updatePreviewCard() {
             ${agentsProduction.length > 0 ? `<p>🏭 Agents production: ${agentsProduction.join(', ')}</p>` : ''}
             ${agentsSinistre.length > 0 ? `<p>🚨 Agents sinistre: ${agentsSinistre.join(', ')}</p>` : ''}
             ${agentsMedicaux.length > 0 ? `<p>🩺 Agents médicaux: ${agentsMedicaux.join(', ')}</p>` : ''}
+            ${agentsSouscription.length > 0 ? `<p>📝 Assistants souscription: ${agentsSouscription.join(', ')}</p>` : ''}
         </div>
     `;
 }
@@ -550,6 +569,10 @@ function collectAssureurPayload() {
         .map(opt => opt.value)
         .filter(v => v)
         .map(id => Number(id));
+    const agentsSouscriptionIds = Array.from(elements.agentsSouscriptionSelect?.selectedOptions || [])
+        .map(opt => opt.value)
+        .filter(v => v)
+        .map(id => Number(id));
 
     return {
         nom,
@@ -560,6 +583,7 @@ function collectAssureurPayload() {
         agents_production_ids: agentsProductionIds.length > 0 ? agentsProductionIds : null,
         agents_sinistre_ids: agentsSinistreIds.length > 0 ? agentsSinistreIds : null,
         agents_medicaux_ids: agentsMedicauxIds.length > 0 ? agentsMedicauxIds : null,
+        agents_souscription_ids: agentsSouscriptionIds.length > 0 ? agentsSouscriptionIds : null,
     };
 }
 

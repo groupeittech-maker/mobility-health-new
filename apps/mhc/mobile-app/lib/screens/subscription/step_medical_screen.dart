@@ -38,7 +38,7 @@ class StepMedicalScreen extends StatefulWidget {
   /// Prénom/nom de chaque enfant déclaré au voyage.
   final List<String> mineurs;
 
-  /// L'adulte (souscripteur) fait partie des voyageurs assurés.
+  /// L'adulte (souscripteur) fait partie des voyageurs bénéficiaires.
   final bool adultIncluded;
 
   /// Libellé affiché pour l'adulte dans le sélecteur de personnes.
@@ -72,7 +72,7 @@ class _StepMedicalScreenState extends State<StepMedicalScreen> {
   bool _declarationSante = false;
   String? _error;
 
-  /// Voyageurs assurés : adulte (s'il voyage) puis chaque enfant.
+  /// Voyageurs bénéficiaires : adulte (s'il voyage) puis chaque enfant.
   List<String> get _travelers => [
         if (widget.adultIncluded) widget.adultName ?? 'Vous (adulte)',
         ...widget.mineurs,
@@ -103,7 +103,7 @@ class _StepMedicalScreenState extends State<StepMedicalScreen> {
     if (_pregnancyIneligible) {
       setState(() {
         _error =
-            'Vous n\'êtes pas éligible pour être assuré par nos services (grossesse de plus de 5 mois).';
+            'Vous n\'êtes pas éligible pour être bénéficiaire de nos services (grossesse de plus de 5 mois).';
       });
       return;
     }
@@ -137,7 +137,7 @@ class _StepMedicalScreenState extends State<StepMedicalScreen> {
       if (months > 5) {
         setState(() {
           _error =
-              'Vous n\'êtes pas éligible pour être assuré par nos services (grossesse de plus de 5 mois).';
+              'Vous n\'êtes pas éligible pour être bénéficiaire de nos services (grossesse de plus de 5 mois).';
         });
         return;
       }
@@ -300,10 +300,10 @@ class _StepMedicalScreenState extends State<StepMedicalScreen> {
               const SizedBox(height: 8),
               Text(
                 _isGroup
-                    ? 'Répondez pour l\'ensemble des voyageurs assurés : ${_travelers.join(', ')}.'
+                    ? 'Répondez pour l\'ensemble des voyageurs bénéficiaires : ${_travelers.join(', ')}.'
                     : _soloChild
                         ? 'Répondez pour l\'enfant voyageur : ${_travelers.first}.'
-                        : 'Répondez pour le voyageur assuré.',
+                        : 'Répondez pour le voyageur bénéficiaire.',
                 style:
                     const TextStyle(fontSize: 13, color: AppColors.mutedText),
               ),
@@ -333,7 +333,7 @@ class _StepMedicalScreenState extends State<StepMedicalScreen> {
                         color: AppColors.danger.withValues(alpha: 0.35)),
                   ),
                   child: const Text(
-                    'Vous n\'êtes pas éligible pour être assuré par nos services (grossesse de plus de 5 mois).',
+                    'Vous n\'êtes pas éligible pour être bénéficiaire de nos services (grossesse de plus de 5 mois).',
                     style: TextStyle(color: AppColors.danger, fontSize: 13),
                   ),
                 ),

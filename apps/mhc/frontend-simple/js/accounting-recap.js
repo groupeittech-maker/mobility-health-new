@@ -36,7 +36,7 @@ const RECAP_SHARE_LABELS = {
     montant_courtier: 'Commission courtier',
     montant_reassureur: 'Part réassureur',
     montant_mh: 'Part MHC nette',
-    montant_assure: 'Reversé assuré',
+    montant_assure: 'Reversé bénéficiaire',
 };
 
 function escapeHtmlRecap(s) {

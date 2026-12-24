@@ -1,5 +1,5 @@
 /**
- * Traçabilité des documents de prise en charge émis — tous assurés.
+ * Traçabilité des documents de prise en charge émis — tous bénéficiaires.
  * La liste est chargée une fois puis filtrée côté client ; le PDF est ouvert
  * via fetch + token (l'endpoint exige une authentification Bearer).
  */

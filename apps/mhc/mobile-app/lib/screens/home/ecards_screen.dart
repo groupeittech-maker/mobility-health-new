@@ -244,7 +244,7 @@ class _EcardsScreenState extends State<EcardsScreen> {
                                 child: MhEcard(
                                   holderName: c.holderName.isNotEmpty
                                       ? c.holderName
-                                      : 'Assuré MHC',
+                                      : 'Bénéficiaire MHC',
                                   policyNumber: c.policyNumber,
                                   validityLabel: c.validity,
                                   isChild: c.isChild,
@@ -296,7 +296,7 @@ class _EcardsScreenState extends State<EcardsScreen> {
                                 'Statut',
                                 entry?.isChild == true
                                     ? 'Mineur rattaché'
-                                    : 'Assuré principal',
+                                    : 'Bénéficiaire principal',
                               ),
                               _row(
                                 'Produit',

@@ -68,7 +68,7 @@
     const LIST_BY_ROLE = {
         production: {
             title: '📋 Souscriptions récentes', link: 'admin-subscriptions.html', feature: 'production',
-            headers: ['N° souscription', 'Date', 'Assuré', 'Prix', 'Statut', 'Actions'],
+            headers: ['N° souscription', 'Date', 'Bénéficiaire', 'Prix', 'Statut', 'Actions'],
             rows: d => (d.souscriptions_recentes || []).map(s =>
                 '<tr><td class="num">' + s.numero + '</td><td class="muted">' + s.date + '</td><td>' + s.assure +
                 '</td><td>' + s.prix.toLocaleString('fr-FR') + ' FCFA</td><td>' + badge(s.statut) + '</td>' +
@@ -86,7 +86,7 @@
         },
         admin: {
             title: '📋 Souscriptions récentes', link: 'admin-subscriptions.html', feature: 'production',
-            headers: ['N° souscription', 'Date', 'Assuré', 'Prix', 'Statut', 'Actions'],
+            headers: ['N° souscription', 'Date', 'Bénéficiaire', 'Prix', 'Statut', 'Actions'],
             rows: d => (d.souscriptions_recentes || []).map(s =>
                 '<tr><td class="num">' + s.numero + '</td><td class="muted">' + s.date + '</td><td>' + s.assure +
                 '</td><td>' + s.prix.toLocaleString('fr-FR') + ' FCFA</td><td>' + badge(s.statut) + '</td>' +
@@ -95,7 +95,7 @@
         },
         default: {
             title: '📋 Demandes récentes', link: 'medical-validations.html', feature: 'prise_en_charge',
-            headers: ['N° demande', 'Date et heure', 'Assuré', 'Type de demande', 'Statut', 'Actions'],
+            headers: ['N° demande', 'Date et heure', 'Bénéficiaire', 'Type de demande', 'Statut', 'Actions'],
             rows: d => (d.demandes_recentes || []).map(s =>
                 '<tr><td class="num">' + s.numero + '</td><td class="muted">' + s.date + '</td><td>' + s.assure +
                 '</td><td>' + s.type + '</td><td>' + badge(s.statut) + '</td>' +

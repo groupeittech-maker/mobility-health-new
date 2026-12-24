@@ -55,7 +55,7 @@ function renderAnnulationRequests(avenants) {
         </tr>`;
     }).join('');
     container.innerHTML = `<div class="table-wrapper"><table class="data-table"><thead><tr>
-        <th>Police</th><th>Demande</th><th>Motif de l'assuré</th><th>Reçue le</th><th>Ajustement</th><th>Décision</th>
+        <th>Police</th><th>Demande</th><th>Motif du bénéficiaire</th><th>Reçue le</th><th>Ajustement</th><th>Décision</th>
     </tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
@@ -68,7 +68,7 @@ window.mhRowAction = function (act, arg) {
 async function decideAnnulation(avenantId, approuver) {
     let motif = null;
     if (!approuver) {
-        motif = window.prompt("Motif du refus (visible par l'assuré) :", '');
+        motif = window.prompt("Motif du refus (visible par le bénéficiaire) :", '');
         if (motif === null) return;
     } else if (!window.confirm("Approuver cette annulation ? La police sera résiliée et l'avenant 102 émis.")) {
         return;

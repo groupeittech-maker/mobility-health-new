@@ -242,7 +242,7 @@ async function loadAssociatedHospitals() {
                     associatedHospitals.push(primary);
                 }
             }
-            // Les médecins référents n'ont pas accès à cette page.
+            // Les médecins-conseil n'ont pas accès à cette page.
         }
     } catch (error) {
         console.warn('Impossible de charger les hôpitaux associés:', error);
@@ -946,7 +946,7 @@ function renderMedicalData(questionnaire) {
     container.innerHTML = html || '<p class="muted">Aucune donnée médicale disponible.</p>';
 }
 
-/** Ligne type dossier médical (aligné médecin référent) */
+/** Ligne type dossier médical (aligné médecin-conseil) */
 function renderQuestionRow(label, valueHtml) {
     return `<div class="question-row"><span class="question-label">${escapeHtml(label)}</span><div class="question-value-cell">${valueHtml}</div></div>`;
 }

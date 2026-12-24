@@ -301,7 +301,7 @@ async function viewSinistreWorkflow(sinistreId) {
                     <p>${escapeHtml(numeroAlerte)}</p>
                 </div>
                 <div class="info-group">
-                    <label>Assuré</label>
+                    <label>Bénéficiaire</label>
                     <p>${escapeHtml(assure)}</p>
                 </div>
                 <div class="info-group">

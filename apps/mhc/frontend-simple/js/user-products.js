@@ -197,7 +197,7 @@ function getStatusMeta(status) {
             key: 'active',
             className: 'status-active',
             label: 'Active',
-            description: 'Assuré et actif',
+            description: 'Bénéficiaire et actif',
         },
         pending: {
             key: 'pending',

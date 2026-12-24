@@ -163,7 +163,7 @@ function getRoleLabel(role) {
         case 'agent_reception_hopital':
             return 'Réception Hôpital';
         case 'medecin_referent_mh':
-            return 'Médecin référent';
+            return 'Médecin-conseil';
         case 'agent_comptable_hopital':
             return 'Comptable Hôpital';
         default:

@@ -149,7 +149,7 @@ function initNewSubscriptionModal() {
             canal_distribution: 'courtier',
         };
         if (!payload.user_id) {
-            alert('Sélectionnez un assuré dans les résultats de recherche.');
+            alert('Sélectionnez un bénéficiaire dans les résultats de recherche.');
             return;
         }
         try {
@@ -197,7 +197,7 @@ async function searchClients(q) {
         const clients = await apiCall(`/subscriptions/clients/search?q=${encodeURIComponent(q)}`);
         resultsList.innerHTML = '';
         if (!clients.length) {
-            resultsList.innerHTML = '<li class="muted">Aucun assuré trouvé</li>';
+            resultsList.innerHTML = '<li class="muted">Aucun bénéficiaire trouvé</li>';
             return;
         }
         clients.forEach((c) => {
@@ -206,7 +206,7 @@ async function searchClients(q) {
             li.textContent = `${c.full_name || c.username || ''} — ${c.email || ''} ${c.telephone ? '· ' + c.telephone : ''}`;
             li.addEventListener('click', () => {
                 clientIdInput.value = c.id;
-                clientLabel.textContent = `Assuré sélectionné : ${c.full_name || c.username} (${c.email})`;
+                clientLabel.textContent = `Bénéficiaire sélectionné : ${c.full_name || c.username} (${c.email})`;
                 const wizardBtn = document.getElementById('subscriptionWizardBtn');
                 if (wizardBtn) wizardBtn.disabled = false;
                 resultsList.innerHTML = '';
@@ -531,7 +531,7 @@ async function viewSubscriptionWorkflow(subscriptionId) {
                 ${getStatutLabel(statut)}
             </div>
             <div class="wf-meta-grid">
-                <div class="wf-meta"><span>Assuré</span><strong>${escapeHtml(assure)}</strong></div>
+                <div class="wf-meta"><span>Bénéficiaire</span><strong>${escapeHtml(assure)}</strong></div>
                 <div class="wf-meta"><span>Produit</span><strong>${escapeHtml(produit)}</strong></div>
                 <div class="wf-meta"><span>Période</span><strong>${escapeHtml(periode)}</strong></div>
                 <div class="wf-meta"><span>Prix appliqué</span><strong>${formatCurrency(ws.prix_applique)}</strong></div>

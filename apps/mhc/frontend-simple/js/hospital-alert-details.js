@@ -52,7 +52,7 @@ const MEDICAL_FIELD_LABELS = {
 };
 /** Champs retirés du questionnaire médical (risques particuliers, voyage avec équipement) — non affichés. */
 const REMOVED_MEDICAL_KEYS = new Set(['riskySports', 'medicalEquipment', 'equipmentDetails']);
-/** Clés de déclarations/consentements — masquées dans le dossier patient pour le médecin référent. */
+/** Clés de déclarations/consentements — masquées dans le dossier patient pour le médecin-conseil. */
 const CONSENT_KEYS = new Set(['honourDeclaration', 'technicalConsents']);
 const SHORT_MEDICAL_FIELD_LABELS = {
     health: 'Santé générale',
@@ -274,7 +274,7 @@ function renderSinistreInfo(sinistre, alerte) {
                 <div class="muted">${escapeHtml([hospital.ville, hospital.pays].filter(Boolean).join(', '))}</div>
             </div>
             <div>
-                <strong>Médecin référent</strong>
+                <strong>Médecin-conseil</strong>
                 <div>${escapeHtml(sinistre.medecin_referent_nom || 'Non défini')}</div>
             </div>
             <div>
@@ -1170,7 +1170,7 @@ async function submitMedicalDecision(approve) {
         // Rediriger vers la liste des alertes après un court délai pour permettre de voir le message
         setTimeout(() => {
             let targetUrl = getDefaultBackTarget();
-            // Médecin référent : ouvrir directement l'onglet « Sinistre validé » après validation
+            // Médecin-conseil : ouvrir directement l'onglet « Sinistre validé » après validation
             if (approve && (currentUserRole === 'medecin_referent_mh' || currentUserRole === 'doctor')) {
                 const sep = targetUrl.includes('?') ? '&' : '?';
                 targetUrl = `${targetUrl}${sep}tab=sinistre_valide`;
@@ -1313,7 +1313,7 @@ function buildReceptionStayAlert(stay) {
         case 'awaiting_validation':
             return {
                 tone: 'warning',
-                message: `Rapport transmis par ${doctorName}. Attente de validation du médecin référent.`,
+                message: `Rapport transmis par ${doctorName}. Attente de validation du médecin-conseil.`,
             };
         case 'validated':
             return {
@@ -1323,7 +1323,7 @@ function buildReceptionStayAlert(stay) {
         case 'rejected':
             return {
                 tone: 'warning',
-                message: 'Rapport rejeté par le médecin référent. Merci de contacter l’équipe médicale.',
+                message: 'Rapport rejeté par le médecin-conseil. Merci de contacter l’équipe médicale.',
             };
         case 'invoiced':
             return {
@@ -2104,7 +2104,7 @@ function buildCareDocumentFieldsHtml(type) {
             <input type="text" id="mhcMontant" placeholder="ex. 500000">
             <label for="mhcDevise">Devise</label>
             <input type="text" id="mhcDevise" value="XAF">
-            <label for="mhcMedecinReferent">Médecin référent MHC</label>
+            <label for="mhcMedecinReferent">Médecin-conseil MHC</label>
             <input type="text" id="mhcMedecinReferent" placeholder="Médecin-conseil MHC">
         `;
     case 'brpcu':

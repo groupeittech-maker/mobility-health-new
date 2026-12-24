@@ -239,7 +239,7 @@ const MEDICAL_NOTIFICATION_TYPES = {
     sos_alert: {
         label: 'Alerte déclenchée',
         icon: '🚨',
-        defaultMessage: 'Une alerte SOS vient d’être déclenchée pour un assuré.',
+        defaultMessage: 'Une alerte SOS vient d’être déclenchée pour un bénéficiaire.',
     },
     medical_report_submitted: {
         label: 'Rapport médical reçu',
@@ -259,7 +259,7 @@ const MEDICAL_NOTIFICATION_ORDER = [
     'invoice_medical_review',
 ];
 
-/** Étapes de validation du médecin référent (onglets). Un dossier est classé dans la première étape qui correspond. */
+/** Étapes de validation du médecin-conseil (onglets). Un dossier est classé dans la première étape qui correspond. */
 const REFERENT_STEP_KEYS = Object.freeze([
     'sinistre', 'sinistre_valide', 'rapport', 'rapport_valide', 'facture', 'facture_valide', 'resolu'
 ]);
@@ -380,7 +380,7 @@ function setupMedecinReferentUI() {
     const navAvisMedicaux = document.querySelector('.nav-section-links a[data-section="avisMedicauxSection"]')?.closest('li');
     const navAlertesSos = document.getElementById('navAlertesSos');
 
-    // Médecin référent : masquer la validation des dossiers médicaux de la souscription (réservée au médecin MH / medical_reviewer)
+    // Médecin-conseil : masquer la validation des dossiers médicaux de la souscription (réservée au médecin MH / medical_reviewer)
     if (isMedecinReferent) {
         if (avisMedicauxSection) avisMedicauxSection.style.display = 'none';
         if (navAvisMedicaux) navAvisMedicaux.style.display = 'none';
@@ -389,7 +389,7 @@ function setupMedecinReferentUI() {
         alertValidationSection.style.display = 'none';
     }
     if (roleBadge && isMedecinReferent) {
-        roleBadge.textContent = 'En qualité de médecin référent MH';
+        roleBadge.textContent = 'En qualité de médecin-conseil MH';
         roleBadge.style.display = 'block';
     }
     if (separator && isMedecinReferent) {
@@ -1145,7 +1145,7 @@ function renderPersonalInfoSection(item) {
 
     return `
         <section class="review-section review-section--personal-info">
-            <h4>Informations personnelles de l'assuré</h4>
+            <h4>Informations personnelles du bénéficiaire</h4>
             <div class="personal-info-grid">
                 <div class="personal-info-item">
                     <span class="personal-info-label">${escapeHtml(personalFields.fullName || 'Nom complet')}</span>
@@ -1863,7 +1863,7 @@ function openProductionDetailModal(attestationId) {
         document.getElementById('productionDetailInfoBtn').onclick = async () => {
             const message = document.getElementById('productionDetailComment')?.value?.trim();
             if (!message) {
-                if (typeof showAlert === 'function') showAlert('Précisez les informations demandées à l’assuré.', 'error');
+                if (typeof showAlert === 'function') showAlert('Précisez les informations demandées au bénéficiaire.', 'error');
                 return;
             }
             const subscriptionId = item.souscription_id || item.subscription_id;
@@ -3439,7 +3439,7 @@ async function submitReviewDecision(attestationId) {
         return;
     }
     if (decisionInput.value === 'info' && !comment) {
-        showAlert('Précisez les informations demandées à l’assuré.', 'error');
+        showAlert('Précisez les informations demandées au bénéficiaire.', 'error');
         return;
     }
 
@@ -3450,7 +3450,7 @@ async function submitReviewDecision(attestationId) {
     }
 
     try {
-        // « Demander des informations » (§4.2) : l'assuré a 48 h pour répondre,
+        // « Demander des informations » (§4.2) : le bénéficiaire a 48 h pour répondre,
         // faute de quoi le dossier est refusé automatiquement.
         if (decisionInput.value === 'info') {
             const pools = [
@@ -3923,7 +3923,7 @@ function buildReferentValidationCard(alert, options = {}) {
     const decisionBlock = isActive
         ? ''
         : `
-                    <div class="referent-validation-card__info-banner muted">Décision enregistrée par un médecin référent.</div>`;
+                    <div class="referent-validation-card__info-banner muted">Décision enregistrée par un médecin-conseil.</div>`;
 
     return `
         <li class="${liClasses.join(' ')}" data-alert-id="${alert.id}" tabindex="0" role="group" aria-label="Dossier ${escapeHtml(numero)}">
@@ -4056,7 +4056,7 @@ function getLastActionTimestamp(alert) {
 }
 
 /**
- * Détermine l'étape de validation du médecin référent pour un dossier (alerte + sinistre).
+ * Détermine l'étape de validation du médecin-conseil pour un dossier (alerte + sinistre).
  * Dossier résolu = facturé par l'agent comptable MH après toutes les validations (stay invoiced ou facture validée/payée).
  * @param {Object} alert - Alerte avec alerte.sinistre (workflow_steps, hospital_stay, hospital_stay.invoice)
  * @returns {'sinistre'|'sinistre_valide'|'rapport'|'rapport_valide'|'facture'|'facture_valide'|'resolu'}
@@ -4080,7 +4080,7 @@ function getReferentStep(alert) {
     const invoiceStatut = invoice ? String(invoice.statut || '').toLowerCase() : '';
 
     // 1. Dossier résolu : facture finalisée par l'agent comptable MH (validée/payée), ou facture rejetée médicalement
-    // Ne pas utiliser stay.status === 'invoiced' : la facture créée par l'hôpital a ce statut mais reste à valider par le médecin référent MH
+    // Ne pas utiliser stay.status === 'invoiced' : la facture créée par l'hôpital a ce statut mais reste à valider par le médecin-conseil MH
     if (invoiceStatut === 'validated' || invoiceStatut === 'paid') {
         return 'resolu';
     }
