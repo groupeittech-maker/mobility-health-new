@@ -44,8 +44,19 @@ class UserModel {
 
   String get displayName => fullName ?? username;
 
-  /// Médecin référent MH (sinistres / validation urgences, rapports, factures médicales).
+  /// Médecin-conseil MH (sinistres / validation urgences, rapports, factures médicales).
   bool get isMedecinReferentMh => role.toLowerCase() == 'medecin_referent_mh';
+
+  /// Pôle affaires médicales MHC — interface mobile dédiée (D1) :
+  /// validation niveau 2 des rapports/bons + éléments escaladés.
+  static const Set<String> amMedicalRoles = {
+    'superviseur_affaires_medicales',
+    'agent_medical_mhc',
+    'agent_conformite_medical',
+    'medical_reviewer',
+  };
+
+  bool get isAmMedicalRole => amMedicalRoles.contains(role.toLowerCase());
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(

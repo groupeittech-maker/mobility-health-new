@@ -84,6 +84,7 @@ class _SplashScreenState extends State<SplashScreen>
     await auth.checkAuth();
     if (!auth.isAuthenticated || auth.currentUser == null) return '/welcome';
     if (auth.currentUser!.isMedecinReferentMh) return '/referent';
+    if (auth.currentUser!.isAmMedicalRole) return '/am';
     return '/home';
   }
 

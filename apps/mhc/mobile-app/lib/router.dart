@@ -20,6 +20,7 @@ import 'screens/profile/profile_change_screen.dart';
 import 'screens/profile/profile_edit_screens.dart';
 import 'screens/profile/security_screen.dart';
 import 'screens/profile/settings_screen.dart';
+import 'screens/am/am_shell_screen.dart';
 import 'screens/referent/referent_dossier_detail_screen.dart';
 import 'screens/referent/referent_invoice_detail_screen.dart';
 import 'screens/referent/referent_notifications_screen.dart';
@@ -185,6 +186,25 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: '/referent/profil',
+      builder: (context, state) => const ReferentProfileScreen(),
+    ),
+    // Espace « affaires médicales » MHC (D1) : file de validation niveau 2.
+    GoRoute(
+      path: '/am',
+      builder: (context, state) {
+        final tab = int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0;
+        return AmShellScreen(
+          key: ValueKey('am_$tab'),
+          initialNavIndex: tab.clamp(0, 1),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/am/notifications',
+      builder: (context, state) => const ReferentNotificationsPage(),
+    ),
+    GoRoute(
+      path: '/am/profil',
       builder: (context, state) => const ReferentProfileScreen(),
     ),
     GoRoute(

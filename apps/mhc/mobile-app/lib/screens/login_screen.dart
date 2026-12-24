@@ -99,6 +99,8 @@ class _LoginScreenState extends State<LoginScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           ReferentPendingDeepLink.tryConsumeAfterReferentLogin();
         });
+      } else if (user.isAmMedicalRole) {
+        context.go('/am');
       } else {
         ReferentPendingDeepLink.clear();
         context.go('/home');
