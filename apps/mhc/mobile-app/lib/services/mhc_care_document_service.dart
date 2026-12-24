@@ -55,6 +55,17 @@ class MhcCareDocumentService {
     return Map<String, dynamic>.from(data);
   }
 
+  /// Documents d'assistance d'une souscription (vue bénéficiaire :
+  /// GET /mhc/souscriptions/:id/documents — BRS, attestation de retour…).
+  Future<List<Map<String, dynamic>>> fetchSouscriptionDocuments(int souscriptionId) async {
+    final data = await _api.get<Map<String, dynamic>>(
+      '/mhc/souscriptions/$souscriptionId/documents',
+      fromJson: (d) => d as Map<String, dynamic>,
+    );
+    final docs = data['documents'] as List<dynamic>? ?? const [];
+    return docs.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
   Future<String> downloadCareDocumentPdf(int documentId, {String? numero}) async {
     final response = await _api.dio.get<List<int>>(
       '/mhc/care-documents/$documentId/pdf',

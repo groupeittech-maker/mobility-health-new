@@ -246,7 +246,7 @@ class PaymentService:
     @staticmethod
     def get_quittance(db: Session, payment: Paiement, user: User) -> Optional[dict[str, Any]]:
         """Extrait la quittance stockée dans `payment.notes` si elle existe."""
-        if payment.user_id != user.id and not user.is_superuser:
+        if payment.user_id != user.id and not getattr(user, "is_superuser", False):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Non autorisé à consulter cette quittance",

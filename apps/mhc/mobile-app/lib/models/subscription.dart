@@ -27,6 +27,9 @@ class SubscriptionModel {
   /// Demande d'informations MHC en attente (§4.2 : réponse sous 48 h).
   final String? infoDemandeeMessage;
   final DateTime? infoDemandeeAt;
+  /// Libellé calculé côté serveur : « Clôturée » (fin de dossier sinistre)
+  /// ou « Annulée » (avenant 102) quand statut == resiliee.
+  final String? statutLibelle;
 
   SubscriptionModel({
     required this.id,
@@ -53,6 +56,7 @@ class SubscriptionModel {
     this.demandeResiliationNotes,
     this.infoDemandeeMessage,
     this.infoDemandeeAt,
+    this.statutLibelle,
   });
 
   bool get isActive => statut == 'active';
@@ -113,6 +117,7 @@ class SubscriptionModel {
       infoDemandeeAt: json['info_demandee_at'] != null
           ? DateTime.tryParse(json['info_demandee_at'].toString())
           : null,
+      statutLibelle: json['statut_libelle'] as String?,
     );
   }
 }

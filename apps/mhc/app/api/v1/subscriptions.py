@@ -572,8 +572,27 @@ async def _get_subscriptions_impl(
     if souscriptions:
         logger.info(f"Statuts des souscriptions retournées: {[s.statut for s in souscriptions]}")
         logger.info(f"IDs des souscriptions: {[s.id for s in souscriptions]}")
-    
+    _apply_statut_libelles(db, souscriptions)
     return souscriptions
+
+
+def _apply_statut_libelles(db: Session, souscriptions: List[Souscription]) -> None:
+    """« Clôturée » quand la résiliation suit un dossier sinistre clôturé
+    (rapatriement sanitaire/funéraire), « Annulée » pour l'avenant 102."""
+    resiliees = [s for s in souscriptions if s.statut == StatutSouscription.RESILIEE.value or s.statut == StatutSouscription.RESILIEE]
+    for s in souscriptions:
+        s.statut_libelle = None
+    if not resiliees:
+        return
+    from app.models.sinistre import Sinistre
+    ids = [s.id for s in resiliees]
+    clotures = {
+        row[0] for row in db.query(Sinistre.souscription_id)
+        .filter(Sinistre.souscription_id.in_(ids), Sinistre.statut == "resolu")
+        .all()
+    }
+    for s in resiliees:
+        s.statut_libelle = "Clôturée" if s.id in clotures else "Annulée"
 
 
 @router.get("/", response_model=List[SouscriptionResponse])
@@ -772,7 +791,7 @@ async def get_subscription(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Souscription non trouvée"
         )
-    
+    _apply_statut_libelles(db, [souscription])
     return souscription
 
 

@@ -2,6 +2,8 @@
 from datetime import datetime, timedelta
 from decimal import Decimal
 
+import pytest
+
 from fastapi import status
 
 from app.core.mhc_nomenclature import (
@@ -219,7 +221,8 @@ class TestMhcCareDocumentWorkflow:
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
         _grant_accord(db, sinistre, test_doctor)
         db.flush()
-        # BS (partenaire-santé) en mode rapatriement → BS + BRS simultanés
+        # BS (partenaire-santé) en mode rapatriement → BS seul ; le BRS relève
+        # d'une demande explicite du médecin-conseil (référentiel, colonne « Émis »).
         created = issue_care_document(
             db,
             sinistre,
@@ -230,11 +233,25 @@ class TestMhcCareDocumentWorkflow:
         )
         db.flush()
         types = [d.document_type for d in created]
-        assert types == ["bs", "brs"]
-        brs = created[1]
+        assert types == ["bs"]
         assert created[0].validation_status == "non_requise"  # BS
-        assert brs.validation_status == "en_attente"  # BRS : double validation
         assert sinistre.statut == "en_cours"
+        assert "brs" in allowed_next_actions(sinistre)
+        # Le partenaire-santé ne peut pas émettre la demande de rapatriement.
+        with pytest.raises(CareDocumentPermissionError):
+            issue_care_document(
+                db, sinistre, "brs", test_receptionist,
+                payload={"destination": "Pointe-Noire"}, alerte=alerte,
+            )
+        # Demande explicite du médecin-conseil → BRS en attente de validation.
+        brs = issue_care_document(
+            db, sinistre, "brs", test_doctor,
+            payload={"destination": "Pointe-Noire", "motif": "Rapatriement sanitaire"},
+            alerte=alerte,
+        )[0]
+        db.flush()
+        assert brs.parent_document_id == created[0].id  # rattaché au BS
+        assert brs.validation_status == "en_attente"  # BRS : double validation
         assert "ars" not in allowed_next_actions(sinistre)  # BRS pas encore validé
         # double validation BRS : pôle médical MHC + partenaire-santé
         # (la 2e validation ne peut pas venir du demandeur — réceptionniste émetteur)

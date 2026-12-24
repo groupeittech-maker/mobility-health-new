@@ -1041,7 +1041,7 @@ async def get_referent_pipeline_counts(
     current_user: User = Depends(get_current_user),
 ):
     """Compteurs pipeline médecin référent — source de vérité partagée web/mobile."""
-    if current_user.role != Role.MEDECIN_REFERENT_MH and not current_user.is_superuser:
+    if current_user.role != Role.MEDECIN_REFERENT_MH and not getattr(current_user, "is_superuser", False):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Accès réservé au médecin référent MH.",
@@ -1401,7 +1401,7 @@ async def verify_alert_veracity(
         Role.SUPERVISEUR_AFFAIRES_MEDICALES,
         Role.ADMIN,
     }
-    if current_user.role not in allowed_roles and not current_user.is_superuser:
+    if current_user.role not in allowed_roles and not getattr(current_user, "is_superuser", False):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Accès réservé au médecin-conseil ou aux affaires médicales MHC."

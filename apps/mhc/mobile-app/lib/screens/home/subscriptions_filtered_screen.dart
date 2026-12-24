@@ -136,8 +136,8 @@ class _SubscriptionsFilteredScreenState
       ? s.numeroSouscription
       : '#${s.id}';
 
-  static (String, Color) _status(String statut) {
-    switch (statut) {
+  static (String, Color) _status(SubscriptionModel s) {
+    switch (s.statut) {
       case 'en_attente':
       case 'pending':
         return ('Brouillon', AppColors.warning);
@@ -145,6 +145,8 @@ class _SubscriptionsFilteredScreenState
         return ('En validation', const Color(0xFFEA580C));
       case 'en_attente_paiement':
         return ('À payer', AppColors.secondary);
+      case 'resiliee':
+        return (s.statutLibelle ?? 'Annulée', const Color(0xFF64748B));
       default:
         return ('Expirée', AppColors.danger);
     }
@@ -215,7 +217,7 @@ class _SubscriptionsFilteredScreenState
             );
           }
           final s = _list[i];
-          final (label, color) = _status(s.statut);
+          final (label, color) = _status(s);
           final v = s.projetVoyage;
           final dest = v?.destinationDisplay ?? v?.destination ?? '';
           return MHSurfaceCard(

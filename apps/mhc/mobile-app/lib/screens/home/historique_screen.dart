@@ -194,7 +194,9 @@ class _SouscriptionsListState extends State<_SouscriptionsList> {
                 opacity: isResiliee ? 0.7 : 1,
                 child: _HistoryCard(
                   title: s.numeroSouscription.isNotEmpty ? s.numeroSouscription : 'Souscription #${s.id}',
-                  status: _statutLabel(statut),
+                  status: (statut == 'resiliee' && s.statutLibelle != null)
+                      ? s.statutLibelle!.toLowerCase()
+                      : _statutLabel(statut),
                   statusColor: statusColor,
                   fields: [
                     ('Date', _formatDateStr(s.createdAt)),

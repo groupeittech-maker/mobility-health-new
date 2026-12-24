@@ -134,6 +134,10 @@ function renderSubscriptionDetails(subscription, container) {
         const project = subscription.projet_voyage || null;
         const quoteCur = product && product.currency;
         const statusInfo = getStatusInfo(subscription.statut || 'pending');
+        // Résiliation après dossier sinistre clôturé : « Clôturée » plutôt qu'« Annulée ».
+        if (subscription.statut === 'resiliee' && subscription.statut_libelle) {
+            statusInfo.label = subscription.statut_libelle;
+        }
 
         container.innerHTML = `
             <div class="details-header">

@@ -238,7 +238,9 @@ function displaySubscriptions(containerId, subscriptions) {
     let html = '';
     pageData.forEach(subscription => {
         const statusClass = getStatusClass(subscription.statut);
-        const statusLabel = getStatusLabel(subscription.statut);
+        const statusLabel = (subscription.statut === 'resiliee' && subscription.statut_libelle)
+            ? subscription.statut_libelle
+            : getStatusLabel(subscription.statut);
         
         html += `
             <div class="subscription-card">

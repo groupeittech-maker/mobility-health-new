@@ -11,6 +11,7 @@ import '../../services/api_services.dart';
 import '../../services/auth_service.dart';
 import '../../services/ekyc_session_service.dart';
 import '../../services/medecin_conseil_service.dart';
+import '../../services/mhc_care_document_service.dart';
 import '../../widgets/medecin_conseil_card.dart';
 import 'policy_actions_section.dart';
 import '../pdf_viewer_screen.dart';
@@ -200,6 +201,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
     final isResiliee = s.statut == 'resiliee';
 
     if (isResiliee) {
+      // « Clôturée » = fin de dossier sinistre (rapatriement/décès) ;
+      // « Annulée » = avenant d'annulation 102.
+      final cloturee = s.statutLibelle == 'Clôturée';
       return Scaffold(
         backgroundColor: kMhContentBackground,
         appBar: AppBar(
@@ -208,15 +212,19 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
           foregroundColor: const Color(0xFF1E293B),
           elevation: 0,
         ),
-        // Police annulée : plus de garanties, mais l'avenant d'annulation et le
-        // suivi du remboursement restent consultables.
+        // Police résiliée : plus de garanties, mais l'avenant d'annulation, le
+        // suivi du remboursement et les bons d'assistance restent consultables.
         body: ListView(
           padding: EdgeInsets.fromLTRB(24, 32, 24, bottomPadding),
           children: [
-            Icon(Icons.block, size: 64, color: Colors.grey.shade400),
+            Icon(
+              cloturee ? Icons.task_alt : Icons.block,
+              size: 64,
+              color: cloturee ? AppColors.success : Colors.grey.shade400,
+            ),
             const SizedBox(height: 20),
             Text(
-              'Police annulée',
+              s.statutLibelle != null ? 'Police ${s.statutLibelle!.toLowerCase()}' : 'Police annulée',
               style: theme.textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: const Color(0xFF1E293B),
@@ -231,6 +239,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
               ),
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 20),
+            _SinistreDocumentsCard(subscriptionId: s.id),
             PolicyActionsSection(subscription: s, onChanged: _load),
           ],
         ),
@@ -882,5 +892,137 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen> {
         ],
       ),
     );
+  }
+}
+
+/// Bons d'assistance du dossier sinistre clôturé (BRS, attestation de retour…).
+/// Visible uniquement quand le dossier en a produit ; rien affiché sinon.
+class _SinistreDocumentsCard extends StatefulWidget {
+  const _SinistreDocumentsCard({required this.subscriptionId});
+
+  final int subscriptionId;
+
+  @override
+  State<_SinistreDocumentsCard> createState() => _SinistreDocumentsCardState();
+}
+
+class _SinistreDocumentsCardState extends State<_SinistreDocumentsCard> {
+  List<Map<String, dynamic>>? _documents;
+  bool _downloading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final docs = await MhcCareDocumentService.instance
+          .fetchSouscriptionDocuments(widget.subscriptionId);
+      if (mounted) setState(() => _documents = docs);
+    } catch (_) {
+      if (mounted) setState(() => _documents = const []);
+    }
+  }
+
+  Future<void> _openPdf(Map<String, dynamic> doc) async {
+    final id = (doc['id'] as num?)?.toInt();
+    if (id == null || _downloading) return;
+    setState(() => _downloading = true);
+    try {
+      final path = await MhcCareDocumentService.instance
+          .downloadCareDocumentPdf(id, numero: doc['numero']?.toString());
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => PdfViewerScreen(
+            filePath: path,
+            title: doc['titre']?.toString() ?? 'Document',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible d\'ouvrir le document.')),
+      );
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final docs = _documents;
+    if (docs == null || docs.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Documents d\'assistance',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: const Color(0xFF1E293B),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.cardBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < docs.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    dense: true,
+                    leading: Icon(
+                      _docIcon(docs[i]['document_type']?.toString()),
+                      color: AppColors.primary,
+                    ),
+                    title: Text(
+                      docs[i]['titre']?.toString() ?? 'Document',
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      [
+                        docs[i]['numero']?.toString() ?? '',
+                        docs[i]['numero_sinistre']?.toString() ?? '',
+                      ].where((e) => e.isNotEmpty).join(' — '),
+                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                    ),
+                    trailing: _downloading
+                        ? const SizedBox(
+                            width: 20, height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.picture_as_pdf, color: AppColors.primary),
+                    onTap: () => _openPdf(docs[i]),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _docIcon(String? type) {
+    switch (type) {
+      case 'brs':
+      case 'ars':
+        return Icons.flight_takeoff;
+      case 'brf':
+      case 'arf':
+        return Icons.inventory_2_outlined;
+      default:
+        return Icons.description_outlined;
+    }
   }
 }

@@ -15,6 +15,7 @@ from app.models.alerte import Alerte
 from app.models.hospital import Hospital
 from app.models.mhc_care_document import MhcCareDocument
 from app.models.sinistre import Sinistre
+from app.models.souscription import Souscription
 from app.models.notification import Notification
 from app.models.user import User
 from app.schemas.mhc_care_document import (
@@ -68,8 +69,25 @@ CARE_ROLES = {
 
 
 def _ensure_role(user: User) -> None:
-    if user.role not in CARE_ROLES and not user.is_superuser:
+    if user.role not in CARE_ROLES and not getattr(user, "is_superuser", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé au pôle médical / sinistre MHC.")
+
+
+def _document_owner_id(document: MhcCareDocument) -> Optional[int]:
+    """user_id du bénéficiaire propriétaire du dossier (sinistre → souscription)."""
+    sinistre = getattr(document, "sinistre", None)
+    souscription = getattr(sinistre, "souscription", None) if sinistre else None
+    return getattr(souscription, "user_id", None) if souscription else None
+
+
+def _ensure_document_access(user: User, document: MhcCareDocument) -> None:
+    """Pôle médical/sinistre MHC — ou le bénéficiaire propriétaire du document
+    (le voyageur consulte ses propres bons : BRS, attestation de retour…)."""
+    if user.role in CARE_ROLES or getattr(user, "is_superuser", False):
+        return
+    if _document_owner_id(document) == user.id:
+        return
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé au pôle médical / sinistre MHC.")
 
 
 def _document_titre(document_type: Optional[str]) -> str:
@@ -409,7 +427,7 @@ async def reorient_sinistre(
     invalidé et un nouveau bon 111 est réémis pour la nouvelle clinique
     (l'accord du médecin-conseil est conservé — le bon naît de la décision).
     """
-    if current_user.role not in REORIENTATION_ROLES and not current_user.is_superuser:
+    if current_user.role not in REORIENTATION_ROLES and not getattr(current_user, "is_superuser", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé au médecin-conseil ou aux affaires médicales MHC.")
 
     sinistre = load_sinistre_for_care(db, sinistre_id)
@@ -488,16 +506,52 @@ async def reorient_sinistre(
     }
 
 
+@router.get("/souscriptions/{souscription_id}/documents")
+async def get_souscription_care_documents(
+    souscription_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Documents d'assistance du bénéficiaire (BRS, attestation de retour…).
+
+    Le voyageur consulte les bons de ses propres souscriptions ; les profils
+    CARE_ROLES gardent l'accès complet (même forme que la liste par sinistre).
+    """
+    souscription = db.query(Souscription).filter(Souscription.id == souscription_id).first()
+    if not souscription:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Souscription introuvable.")
+    if souscription.user_id != current_user.id and current_user.role not in CARE_ROLES and not getattr(current_user, "is_superuser", False):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Accès réservé au titulaire de la souscription.")
+
+    sinistres = db.query(Sinistre).filter(Sinistre.souscription_id == souscription_id).all()
+    documents: List[dict] = []
+    for sinistre in sinistres:
+        for d in list_care_documents(db, sinistre.id):
+            documents.append({
+                "id": d.id,
+                "sinistre_id": sinistre.id,
+                "numero_sinistre": sinistre.numero_sinistre,
+                "document_type": d.document_type,
+                "titre": _document_titre(d.document_type),
+                "numero": d.numero,
+                "statut": d.statut,
+                "validation_status": d.validation_status,
+                "issued_at": d.issued_at.isoformat() if d.issued_at else None,
+            })
+    documents.sort(key=lambda d: d["issued_at"] or "")
+    return {"souscription_id": souscription_id, "documents": documents}
+
+
 @router.get("/care-documents/{document_id}/pdf")
 async def download_care_document_pdf(
     document_id: int,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _ensure_role(current_user)
     document = get_care_document(db, document_id)
     if not document:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document introuvable.")
+    _ensure_document_access(current_user, document)
     pdf_bytes = build_care_document_pdf(document)
     filename = f"{document.document_type}-{document.numero}.pdf".replace("/", "-")
     return Response(

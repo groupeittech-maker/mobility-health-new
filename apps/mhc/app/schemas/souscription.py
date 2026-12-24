@@ -72,6 +72,9 @@ class SouscriptionResponse(SouscriptionBase):
     info_demandee_message: Optional[str] = None
     info_reponse: Optional[str] = None
     info_reponse_at: Optional[datetime] = None
+    # Libellé d'affichage calculé : « Clôturée » quand la résiliation suit la
+    # clôture d'un dossier sinistre (rapatriement/décès), « Annulée » sinon.
+    statut_libelle: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     

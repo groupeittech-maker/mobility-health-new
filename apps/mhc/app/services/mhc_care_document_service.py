@@ -649,34 +649,20 @@ def issue_care_document(
         _require_allowed(sinistre, MhcCareDocumentType.BS)
         bulletin = _create_document(db, sinistre, MhcCareDocumentType.BS, actor, payload, notes=notes)
         created.append(bulletin)
-        if mode == MhcExitMode.RAPATRIEMENT_SANITAIRE.value:
-            # Le BRS est généré simultanément (companion) : c'est un effet du BS en
-            # mode rapatriement, on ne réapplique donc pas le contrôle d'émetteur.
-            # Il reste soumis à sa propre validation (Pôle médical MHC + Partenaire-Santé).
-            # L'émetteur est le médecin-conseil du sinistre (colonne « Émis » du
-            # référentiel), pas l'hospitalier qui émet le bulletin — sinon la
-            # validation Partenaire-Santé se retrouverait bloquée par la règle
-            # anti auto-validation.
-            brs = _create_document(
-                db,
-                sinistre,
-                MhcCareDocumentType.BRS,
-                getattr(sinistre, "medecin_referent", None),
-                payload,
-                parent=bulletin,
-                notes=notes,
-            )
-            created.append(brs)
-            brs_validators = required_validator_groups(MhcCareDocumentType.BRS)
-            if brs_validators:
-                _notify_validation_request(db, sinistre, brs, brs_validators[0])
-        else:
+        # En mode rapatriement le dossier reste ouvert : la demande de
+        # rapatriement sanitaire (BRS) relève d'une démarche EXPLICITE du
+        # médecin-conseil (référentiel — émission dédiée, validée ensuite par
+        # le pôle médical MHC puis le partenaire-santé).
+        if mode != MhcExitMode.RAPATRIEMENT_SANITAIRE.value:
             # Bulletin de sortie simple : aucune validation requise → clôture immédiate.
             _close_dossier(sinistre, alerte)
         return created
 
     _require_allowed(sinistre, doc_type)
-    document = _create_document(db, sinistre, doc_type, actor, payload, notes=notes)
+    # Le BRS suit le bulletin de sortie en mode rapatriement : on le rattache
+    # au dernier BS pour la traçabilité documentaire.
+    parent = _latest(_docs(sinistre), MhcCareDocumentType.BS) if doc_type == MhcCareDocumentType.BRS else None
+    document = _create_document(db, sinistre, doc_type, actor, payload, parent=parent, notes=notes)
     created.append(document)
     if document.validation_status == VALIDATION_PENDING:
         doc_validators = required_validator_groups(doc_type)
