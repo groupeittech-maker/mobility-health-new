@@ -3,7 +3,7 @@ In Afrique, Out Afrique), 7 tranches de durée (7j/14j/30j/60j/90j/6 mois/12 moi
 surprimes réglementaires 65-74 (+50 %) / 75-80 (+100 %), et détail tarifaire
 (PUN + répartition) persisté sur la souscription.
 
-Revision ID: f7a8b9c0d1e2
+Revision ID: g7a8b9c0d1e2
 Revises: e6f7a8b9c0d1
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision: str = "f7a8b9c0d1e2"
+revision: str = "g7a8b9c0d1e2"
 down_revision: Union[str, Sequence[str], None] = "e6f7a8b9c0d1"
 branch_labels = None
 depends_on = None
