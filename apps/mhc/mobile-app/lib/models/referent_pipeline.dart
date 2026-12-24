@@ -10,6 +10,9 @@ enum ReferentPipelineStep {
   rapportValide,
   facture,
   factureValide,
+  sinistreRefuse,
+  rapportRefuse,
+  factureRefuse,
   resolu,
 }
 
@@ -51,6 +54,12 @@ ReferentPipelineStep referentPipelineStepFromApi(String value) {
       return ReferentPipelineStep.facture;
     case 'facture_valide':
       return ReferentPipelineStep.factureValide;
+    case 'sinistre_refuse':
+      return ReferentPipelineStep.sinistreRefuse;
+    case 'rapport_refuse':
+      return ReferentPipelineStep.rapportRefuse;
+    case 'facture_refuse':
+      return ReferentPipelineStep.factureRefuse;
     case 'resolu':
       return ReferentPipelineStep.resolu;
     case 'sinistre':
@@ -73,6 +82,12 @@ String referentPipelineStepToApi(ReferentPipelineStep step) {
       return 'facture';
     case ReferentPipelineStep.factureValide:
       return 'facture_valide';
+    case ReferentPipelineStep.sinistreRefuse:
+      return 'sinistre_refuse';
+    case ReferentPipelineStep.rapportRefuse:
+      return 'rapport_refuse';
+    case ReferentPipelineStep.factureRefuse:
+      return 'facture_refuse';
     case ReferentPipelineStep.resolu:
       return 'resolu';
   }
@@ -110,8 +125,17 @@ ReferentPipelineStep getReferentStep(
   if (invoiceStatut == 'validated' || invoiceStatut == 'paid') {
     return ReferentPipelineStep.resolu;
   }
+  // Refusés par le médecin-conseil → onglet « Refusé » de la section concernée.
   if (invoice != null && invoice['validation_medicale']?.toString() == 'rejected') {
-    return ReferentPipelineStep.resolu;
+    return ReferentPipelineStep.factureRefuse;
+  }
+  final reportStatus =
+      stay != null ? (stay['report_status'] as String?)?.toLowerCase() ?? '' : '';
+  if (stay != null && (stayStatus == 'rejected' || reportStatus == 'rejected')) {
+    return ReferentPipelineStep.rapportRefuse;
+  }
+  if ((sinistre['decision_mc'] as String?)?.toLowerCase() == 'refus') {
+    return ReferentPipelineStep.sinistreRefuse;
   }
 
   if (stay != null && stayStatus == 'awaiting_validation') {
@@ -181,24 +205,42 @@ String referentStepLabel(ReferentPipelineStep step) {
       return 'Facture à valider';
     case ReferentPipelineStep.factureValide:
       return 'Facture validée';
+    case ReferentPipelineStep.sinistreRefuse:
+      return 'Prise en charge refusée';
+    case ReferentPipelineStep.rapportRefuse:
+      return 'Rapport refusé';
+    case ReferentPipelineStep.factureRefuse:
+      return 'Facture refusée';
     case ReferentPipelineStep.resolu:
       return 'Dossier résolu';
   }
 }
 
-/// Compteurs serveur → sous-onglets mobile (À valider / Validé).
-(int, int) referentSubTabCountsFromServer(
+/// Compteurs serveur → sous-onglets mobile (À valider / En cours / Refusé).
+(int, int, int) referentSubTabCountsFromServer(
   ReferentFooterSection section,
   Map<String, int> counts,
 ) {
   switch (section) {
     case ReferentFooterSection.sinistre:
-      return (counts['sinistre'] ?? 0, counts['sinistre_valide'] ?? 0);
+      return (
+        counts['sinistre'] ?? 0,
+        counts['sinistre_valide'] ?? 0,
+        counts['sinistre_refuse'] ?? 0,
+      );
     case ReferentFooterSection.rapport:
-      return (counts['rapport'] ?? 0, counts['rapport_valide'] ?? 0);
+      return (
+        counts['rapport'] ?? 0,
+        counts['rapport_valide'] ?? 0,
+        counts['rapport_refuse'] ?? 0,
+      );
     case ReferentFooterSection.facture:
-      return (counts['facture'] ?? 0, counts['facture_valide'] ?? 0);
+      return (
+        counts['facture'] ?? 0,
+        counts['facture_valide'] ?? 0,
+        counts['facture_refuse'] ?? 0,
+      );
     case ReferentFooterSection.resolu:
-      return (counts['resolu'] ?? 0, 0);
+      return (counts['resolu'] ?? 0, 0, 0);
   }
 }

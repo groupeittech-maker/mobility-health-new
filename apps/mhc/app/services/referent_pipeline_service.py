@@ -13,6 +13,9 @@ REFERENT_PIPELINE_STEPS = (
     "rapport_valide",
     "facture",
     "facture_valide",
+    "sinistre_refuse",
+    "rapport_refuse",
+    "facture_refuse",
     "resolu",
 )
 
@@ -36,8 +39,17 @@ def get_referent_pipeline_step(
 
     if invoice_statut in ("validated", "paid"):
         return "resolu"
+    # Dossiers refusés par le médecin-conseil : onglet « Refusé » de la section
+    # concernée (sinistre / rapport / facture) — ils ne sont plus « résolus ».
     if invoice and invoice.validation_medicale == "rejected":
-        return "resolu"
+        return "facture_refuse"
+
+    report_status = (getattr(stay, "report_status", None) or "").lower() if stay else ""
+    if stay and (stay_status == "rejected" or report_status == "rejected"):
+        return "rapport_refuse"
+
+    if (getattr(sinistre, "decision_mc", None) or "").lower() == "refus":
+        return "sinistre_refuse"
 
     if stay and stay_status == "awaiting_validation":
         return "rapport"

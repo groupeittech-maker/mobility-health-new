@@ -22,7 +22,7 @@ class ReferentPipelineSectionPage extends StatefulWidget {
   });
 
   final ReferentFooterSection section;
-  /// Si non null : sous-onglet initial 0 = à valider, 1 = validé.
+  /// Si non null : sous-onglet initial 0 = à valider, 1 = en cours, 2 = refusé.
   final int? initialSubTab;
   final List<ReferentDossierItem> items;
   /// Compteurs GET /sos/referent-pipeline/counts (source de vérité partagée avec le web).
@@ -39,13 +39,13 @@ class ReferentPipelineSectionPage extends StatefulWidget {
 }
 
 class _ReferentPipelineSectionPageState extends State<ReferentPipelineSectionPage> {
-  late int _subTab; // 0 = à valider, 1 = validé
+  late int _subTab; // 0 = à valider, 1 = en cours, 2 = refusé
 
   @override
   void initState() {
     super.initState();
     final init = widget.initialSubTab;
-    _subTab = init != null ? init.clamp(0, 1) : 0;
+    _subTab = init != null ? init.clamp(0, 2) : 0;
   }
 
   @override
@@ -69,79 +69,54 @@ class _ReferentPipelineSectionPageState extends State<ReferentPipelineSectionPag
     }
   }
 
-  List<ReferentDossierItem> _itemsForFooterSection() {
+  /// (à valider, en cours, refusé) — étapes propres à chaque section.
+  (ReferentPipelineStep, ReferentPipelineStep, ReferentPipelineStep) _stepsForSection() {
     switch (widget.section) {
       case ReferentFooterSection.sinistre:
-        return widget.items
-            .where((e) =>
-                e.step == ReferentPipelineStep.sinistre ||
-                e.step == ReferentPipelineStep.sinistreValide)
-            .toList();
+        return (
+          ReferentPipelineStep.sinistre,
+          ReferentPipelineStep.sinistreValide,
+          ReferentPipelineStep.sinistreRefuse,
+        );
       case ReferentFooterSection.rapport:
-        return widget.items
-            .where((e) =>
-                e.step == ReferentPipelineStep.rapport ||
-                e.step == ReferentPipelineStep.rapportValide)
-            .toList();
+        return (
+          ReferentPipelineStep.rapport,
+          ReferentPipelineStep.rapportValide,
+          ReferentPipelineStep.rapportRefuse,
+        );
       case ReferentFooterSection.facture:
-        return widget.items
-            .where((e) =>
-                e.step == ReferentPipelineStep.facture ||
-                e.step == ReferentPipelineStep.factureValide)
-            .toList();
+        return (
+          ReferentPipelineStep.facture,
+          ReferentPipelineStep.factureValide,
+          ReferentPipelineStep.factureRefuse,
+        );
       case ReferentFooterSection.resolu:
-        return widget.items.where((e) => e.step == ReferentPipelineStep.resolu).toList();
+        return (
+          ReferentPipelineStep.resolu,
+          ReferentPipelineStep.resolu,
+          ReferentPipelineStep.resolu,
+        );
     }
+  }
+
+  List<ReferentDossierItem> _itemsForFooterSection() {
+    final (a, b, c) = _stepsForSection();
+    return widget.items.where((e) => e.step == a || e.step == b || e.step == c).toList();
   }
 
   List<ReferentDossierItem> _applySubTab(List<ReferentDossierItem> base) {
-    if (widget.section == ReferentFooterSection.resolu) {
-      return base;
-    }
-    if (_subTab == 0) {
-      switch (widget.section) {
-        case ReferentFooterSection.sinistre:
-          return base.where((e) => e.step == ReferentPipelineStep.sinistre).toList();
-        case ReferentFooterSection.rapport:
-          return base.where((e) => e.step == ReferentPipelineStep.rapport).toList();
-        case ReferentFooterSection.facture:
-          return base.where((e) => e.step == ReferentPipelineStep.facture).toList();
-        case ReferentFooterSection.resolu:
-          return base;
-      }
-    }
-    switch (widget.section) {
-      case ReferentFooterSection.sinistre:
-        return base.where((e) => e.step == ReferentPipelineStep.sinistreValide).toList();
-      case ReferentFooterSection.rapport:
-        return base.where((e) => e.step == ReferentPipelineStep.rapportValide).toList();
-      case ReferentFooterSection.facture:
-        return base.where((e) => e.step == ReferentPipelineStep.factureValide).toList();
-      case ReferentFooterSection.resolu:
-        return base;
-    }
+    final (a, b, c) = _stepsForSection();
+    final wanted = _subTab == 0 ? a : _subTab == 1 ? b : c;
+    return base.where((e) => e.step == wanted).toList();
   }
 
-  (int, int) _counts(List<ReferentDossierItem> base) {
-    if (widget.section == ReferentFooterSection.resolu) {
-      return (base.length, 0);
-    }
-    switch (widget.section) {
-      case ReferentFooterSection.sinistre:
-        final a = base.where((e) => e.step == ReferentPipelineStep.sinistre).length;
-        final b = base.where((e) => e.step == ReferentPipelineStep.sinistreValide).length;
-        return (a, b);
-      case ReferentFooterSection.rapport:
-        final a = base.where((e) => e.step == ReferentPipelineStep.rapport).length;
-        final b = base.where((e) => e.step == ReferentPipelineStep.rapportValide).length;
-        return (a, b);
-      case ReferentFooterSection.facture:
-        final a = base.where((e) => e.step == ReferentPipelineStep.facture).length;
-        final b = base.where((e) => e.step == ReferentPipelineStep.factureValide).length;
-        return (a, b);
-      case ReferentFooterSection.resolu:
-        return (base.length, 0);
-    }
+  (int, int, int) _counts(List<ReferentDossierItem> base) {
+    final (a, b, c) = _stepsForSection();
+    return (
+      base.where((e) => e.step == a).length,
+      base.where((e) => e.step == b).length,
+      base.where((e) => e.step == c).length,
+    );
   }
 
   Color _accentForStep(ReferentPipelineStep step) {
@@ -152,6 +127,10 @@ class _ReferentPipelineSectionPageState extends State<ReferentPipelineSectionPag
         return AppColors.warning;
       case ReferentPipelineStep.facture:
         return AppColors.secondary;
+      case ReferentPipelineStep.sinistreRefuse:
+      case ReferentPipelineStep.rapportRefuse:
+      case ReferentPipelineStep.factureRefuse:
+        return AppColors.danger;
       case ReferentPipelineStep.resolu:
         return AppColors.success;
       default:
@@ -163,7 +142,7 @@ class _ReferentPipelineSectionPageState extends State<ReferentPipelineSectionPag
   Widget build(BuildContext context) {
     final df = DateFormat('dd/MM/yyyy HH:mm');
     final base = _itemsForFooterSection();
-    final (c0, c1) = widget.serverCounts != null && widget.serverCounts!.isNotEmpty
+    final (c0, c1, c2) = widget.serverCounts != null && widget.serverCounts!.isNotEmpty
         ? referentSubTabCountsFromServer(widget.section, widget.serverCounts!)
         : _counts(base);
     final displayed = _applySubTab(base);
@@ -192,7 +171,11 @@ class _ReferentPipelineSectionPageState extends State<ReferentPipelineSectionPag
                 ),
                 ButtonSegment<int>(
                   value: 1,
-                  label: Text('Validé ($c1)'),
+                  label: Text('En cours ($c1)'),
+                ),
+                ButtonSegment<int>(
+                  value: 2,
+                  label: Text('Refusé ($c2)'),
                 ),
               ],
               selected: {_subTab},

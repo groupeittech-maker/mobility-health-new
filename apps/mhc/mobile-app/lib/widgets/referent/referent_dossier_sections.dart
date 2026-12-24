@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/utils/json_value.dart';
 
@@ -47,6 +50,7 @@ class ReferentPatientDossierSection extends StatelessWidget {
             if (civilRows.isNotEmpty) ...[
               const Text('Informations civiles', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
+              _PatientHeader(alerte: alerte),
               ...civilRows,
               if (medicalRows.isNotEmpty) const SizedBox(height: 16),
             ],
@@ -93,8 +97,13 @@ class ReferentPatientDossierSection extends StatelessWidget {
     final reponses = questionnaire['reponses'];
     if (reponses is! Map) return [];
 
-    const skipKeys = {'mode', 'consentement', 'consent', 'accepte_conditions'};
+    const skipKeys = {
+      'mode', 'consentement', 'consent', 'accepte_conditions', 'modePaiement',
+      'photo', 'photoMedicale', 'photo_medicale', 'photoIdentity', 'photo_identity',
+      'identityPhoto', 'identity_photo', 'signature', 'technical', 'meta',
+    };
     const labelMap = {
+      // Clés FR snake_case (app mobile)
       'maladies_chroniques': 'Maladies chroniques',
       'traitements_en_cours': 'Traitements en cours',
       'enceinte': 'Grossesse',
@@ -111,13 +120,36 @@ class ReferentPatientDossierSection extends StatelessWidget {
       'medicaments': 'Médicaments',
       'symptomes': 'Symptômes',
       'diagnostic': 'Diagnostic déclaré',
+      // Clés camelCase (formulaire web)
+      'chronicDiseases': 'Maladies chroniques',
+      'regularTreatment': 'Traitement régulier',
+      'treatmentDetails': 'Détail du traitement',
+      'recentHospitalization': 'Hospitalisation récente',
+      'hospitalizationDetails': 'Détail hospitalisation',
+      'recentSurgery': 'Chirurgie récente',
+      'surgeryDetails': 'Détail chirurgie',
+      'symptoms': 'Symptômes',
+      'infectiousDiseases': 'Maladies infectieuses',
+      'riskySports': 'Sports à risque',
+      'medicalEquipment': 'Équipement médical',
+      'equipmentDetails': 'Détail équipement',
+      'pregnant': 'Grossesse',
+      'bloodGroup': 'Groupe sanguin',
+      'weight': 'Poids',
+      'height': 'Taille',
+      'smoker': 'Fumeur',
+      'alcohol': 'Consommation alcool',
+      'medications': 'Médicaments',
+      'allergyDetails': 'Détail allergies',
+      'chronicDiseaseDetails': 'Détail maladies chroniques',
     };
 
     final rows = <Widget>[];
     for (final entry in reponses.entries) {
       final key = entry.key.toString();
       if (skipKeys.contains(key)) continue;
-      if (key.startsWith('photo_') || key.contains('photo')) continue;
+      final lower = key.toLowerCase();
+      if (lower.contains('photo') || lower.contains('image') || lower.contains('signature')) continue;
       final value = _formatMedicalValue(entry.value);
       if (value == null || value.isEmpty) continue;
       final label = labelMap[key] ?? _humanizeKey(key);
@@ -131,13 +163,28 @@ class ReferentPatientDossierSection extends StatelessWidget {
     if (value is bool) return value ? 'Oui' : 'Non';
     if (value is List) {
       if (value.isEmpty) return null;
-      return value.map((e) => e.toString()).join(', ');
+      return value.map((e) => _formatMedicalValue(e) ?? e.toString()).join(', ');
     }
     if (value is Map) {
-      return value.entries.map((e) => '${e.key}: ${e.value}').join('\n');
+      return value.entries
+          .where((e) => _formatMedicalValue(e.value) != null)
+          .map((e) => '${_humanizeKey(e.key.toString())} : ${_formatMedicalValue(e.value)}')
+          .join('\n');
     }
     final s = value.toString().trim();
-    return s.isEmpty ? null : s;
+    if (s.isEmpty) return null;
+    switch (s.toLowerCase()) {
+      case 'oui':
+      case 'yes':
+      case 'true':
+        return 'Oui';
+      case 'non':
+      case 'no':
+      case 'false':
+        return 'Non';
+      default:
+        return s;
+    }
   }
 
   String _humanizeKey(String key) {
@@ -218,6 +265,111 @@ class ReferentMedicalDecisionBanner extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Photo du bénéficiaire + position GPS avec ouverture dans l'app cartes.
+class _PatientHeader extends StatelessWidget {
+  const _PatientHeader({required this.alerte});
+
+  final Map<String, dynamic>? alerte;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = alerte?['user_photo_url']?.toString();
+    final name = alerte?['user_full_name']?.toString() ?? '';
+    final latStr = formatJsonCoord(alerte?['latitude']);
+    final lngStr = formatJsonCoord(alerte?['longitude']);
+    final hasGps = latStr != null && lngStr != null;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _PhotoAvatar(photo: photo, name: name),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (name.isNotEmpty)
+                  Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+                if (hasGps) ...[
+                  const SizedBox(height: 4),
+                  InkWell(
+                    onTap: () => _openMap(latStr, lngStr),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.place_outlined, size: 16, color: Colors.blue),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '$latStr, $lngStr — ouvrir la carte',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.blue,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openMap(String lat, String lng) async {
+    final geo = Uri.parse('geo:$lat,$lng?q=$lat,$lng');
+    if (await canLaunchUrl(geo)) {
+      await launchUrl(geo);
+      return;
+    }
+    final web = Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng');
+    if (await canLaunchUrl(web)) await launchUrl(web, mode: LaunchMode.externalApplication);
+  }
+}
+
+class _PhotoAvatar extends StatelessWidget {
+  const _PhotoAvatar({required this.photo, required this.name});
+
+  final String? photo;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    ImageProvider? image;
+    final p = photo;
+    if (p != null && p.isNotEmpty) {
+      if (p.startsWith('data:image')) {
+        final comma = p.indexOf(',');
+        if (comma > 0) {
+          try {
+            image = MemoryImage(base64Decode(p.substring(comma + 1)));
+          } catch (_) {}
+        }
+      } else if (p.startsWith('http')) {
+        image = NetworkImage(p);
+      }
+    }
+    return CircleAvatar(
+      radius: 26,
+      backgroundColor: Colors.blueGrey.shade100,
+      backgroundImage: image,
+      child: image == null
+          ? Text(
+              name.isNotEmpty ? name.trim()[0].toUpperCase() : '?',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            )
+          : null,
     );
   }
 }

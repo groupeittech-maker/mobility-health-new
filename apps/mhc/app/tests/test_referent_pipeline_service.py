@@ -19,8 +19,8 @@ def _invoice(statut=None, validation_medicale=None):
     return SimpleNamespace(statut=statut, validation_medicale=validation_medicale)
 
 
-def _stay(status, invoice=None):
-    return SimpleNamespace(status=status, invoice=invoice)
+def _stay(status, invoice=None, report_status=None):
+    return SimpleNamespace(status=status, invoice=invoice, report_status=report_status)
 
 
 def _sinistre(
@@ -28,11 +28,13 @@ def _sinistre(
     numero_sinistre=None,
     workflow_steps=None,
     hospital_stay=None,
+    decision_mc=None,
 ):
     return SimpleNamespace(
         numero_sinistre=numero_sinistre,
         workflow_steps=workflow_steps or [],
         hospital_stay=hospital_stay,
+        decision_mc=decision_mc,
     )
 
 
@@ -91,12 +93,27 @@ class TestGetReferentPipelineStep:
         )
         assert get_referent_pipeline_step(_alerte(), sinistre) == "resolu"
 
-    def test_dossier_resolu_facture_rejetee(self):
+    def test_facture_rejetee_est_refusee(self):
+        """C1 : une facture refusée médicalement va dans l'onglet « Refusé »."""
         sinistre = _sinistre(
             workflow_steps=[_step("verification_urgence", "completed")],
             hospital_stay=_stay("invoiced", _invoice(validation_medicale="rejected")),
         )
-        assert get_referent_pipeline_step(_alerte(), sinistre) == "resolu"
+        assert get_referent_pipeline_step(_alerte(), sinistre) == "facture_refuse"
+
+    def test_sinistre_refuse_decision_mc(self):
+        sinistre = _sinistre(
+            workflow_steps=[_step("verification_urgence", "cancelled")],
+            decision_mc="refus",
+        )
+        assert get_referent_pipeline_step(_alerte(), sinistre) == "sinistre_refuse"
+
+    def test_rapport_refuse_statut_rejete(self):
+        sinistre = _sinistre(
+            workflow_steps=[_step("verification_urgence", "completed")],
+            hospital_stay=_stay("rejected", report_status="rejected"),
+        )
+        assert get_referent_pipeline_step(_alerte(), sinistre) == "rapport_refuse"
 
 
 class TestCountReferentPipelineSteps:
