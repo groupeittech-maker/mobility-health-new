@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import get_current_user
 from app.core.database import get_db
+from app.core.courtier_country import pays_has_other_courtier
 from app.core.enums import Role
 from app.core.permissions import (
     F_COMPTES_INTERMEDIAIRES,
@@ -152,6 +153,12 @@ async def create_courtier(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Un courtier avec ce nom existe déjà.",
         )
+    same_pays = pays_has_other_courtier(db, payload.pays)
+    if same_pays:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Un courtier (« {same_pays.nom} ») est déjà enregistré pour ce pays. Un seul courtier par pays est autorisé.",
+        )
     _ensure_assureur(db, payload.assureur_id)
     agent = _ensure_agent_comptable_courtier(db, payload.agent_comptable_id)
     row = Courtier(
@@ -200,6 +207,12 @@ async def update_courtier(
         data["nom"] = data["nom"].strip()
     if "pays" in data and data["pays"]:
         data["pays"] = data["pays"].strip()
+        same_pays = pays_has_other_courtier(db, data["pays"], exclude_id=courtier_id)
+        if same_pays:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=f"Un courtier (« {same_pays.nom} ») est déjà enregistré pour ce pays. Un seul courtier par pays est autorisé.",
+            )
     if "assureur_id" in data and data["assureur_id"] is not None:
         _ensure_assureur(db, data["assureur_id"])
     if "agent_comptable_id" in data:

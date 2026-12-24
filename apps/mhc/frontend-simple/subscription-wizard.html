@@ -388,13 +388,8 @@
         <section class="wizard-step" id="step-produit">
             <h3 class="mh-section-title">Choix du produit</h3>
             <div class="mh-card">
-                <div class="mh-sub-title">Canal de souscription</div>
-                <div class="mh-radio-row"><input type="radio" name="canal" id="canalAssureur" value="assureur" checked><label for="canalAssureur">Compagnie directe</label></div>
-                <div class="mh-radio-row"><input type="radio" name="canal" id="canalCourtier" value="courtier"><label for="canalCourtier">Via courtier</label></div>
-                <div class="form-group" id="courtierSelectWrap" style="display:none;">
-                    <label for="courtierSelect">Courtier</label>
-                    <select id="courtierSelect" class="search-input" style="width:100%;"></select>
-                </div>
+                <div class="mh-sub-title">Intermédiaire</div>
+                <div id="courtierResolu" class="mh-muted">Vérification du courtier de votre pays…</div>
             </div>
             <div id="productsLoading" class="loading" style="display:none;"><div class="spinner"></div></div>
             <div id="productsList"></div>

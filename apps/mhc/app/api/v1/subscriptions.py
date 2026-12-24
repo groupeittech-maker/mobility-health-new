@@ -106,6 +106,7 @@ def require_production_agent(current_user: User = Depends(get_current_user)) -> 
 
 # Rôles autorisés à souscrire pour un tiers (mêmes règles que POST /subscriptions/start).
 from app.core.permissions import THIRD_PARTY_SUBSCRIPTION_ROLES, can_act_for_third_party
+from app.core.courtier_country import resolve_courtier_for_pays
 
 
 class SouscriptionStartRequest(BaseModel):
@@ -225,6 +226,7 @@ async def start_subscription(
 
     # Déterminer l'utilisateur pour qui on souscrit
     target_user_id = subscription_data.user_id if subscription_data.user_id else current_user.id
+    target_user = None
     
     # Si on essaie de souscrire pour un tiers, vérifier les permissions
     if subscription_data.user_id and subscription_data.user_id != current_user.id:
@@ -243,33 +245,32 @@ async def start_subscription(
                 detail=f"Utilisateur avec l'ID {subscription_data.user_id} non trouvé"
             )
     
-    canal_distribution = (subscription_data.canal_distribution or "assureur").strip().lower()
-    if canal_distribution not in {"assureur", "courtier"}:
+    # Courtier obligatoire et unique par pays : résolu d'après le pays de
+    # résidence déclaré de l'assuré (exigence légale — le choix du canal et
+    # de l'intermédiaire n'est plus proposé dans l'application).
+    if target_user is None:
+        target_user = db.query(User).filter(User.id == target_user_id).first()
+    pays_res = getattr(target_user, "pays_residence", None)
+    courtier = resolve_courtier_for_pays(db, pays_res)
+    if courtier is None:
+        if pays_res:
+            detail = (
+                f"Aucun courtier n'est enregistré pour le pays de résidence "
+                f"déclaré (« {pays_res} »). La souscription est impossible "
+                f"pour le moment."
+            )
+        else:
+            detail = (
+                "Le pays de résidence de l'assuré n'est pas renseigné : "
+                "impossible de déterminer le courtier. La souscription est "
+                "impossible pour le moment."
+            )
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="canal_distribution invalide (assureur|courtier)",
+            detail=detail,
         )
-    selected_courtier_id: Optional[int] = None
-    if canal_distribution == "courtier":
-        courtier_id = subscription_data.courtier_id
-        if not courtier_id:
-            # Agent lié à un courtier (assistant souscription, agent production courtier) :
-            # le courtier est déduit de l'affectation de l'agent.
-            courtier_agent = db.query(CourtierAgent).filter(
-                CourtierAgent.user_id == current_user.id,
-                CourtierAgent.type_agent.in_(('production', 'souscription')),
-            ).first()
-            if courtier_agent:
-                courtier_id = courtier_agent.courtier_id
-        if not courtier_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="courtier_id requis pour le canal courtier",
-            )
-        courtier = db.query(Courtier).filter(Courtier.id == courtier_id).first()
-        if not courtier:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Courtier introuvable")
-        selected_courtier_id = courtier.id
+    canal_distribution = "courtier"
+    selected_courtier_id = courtier.id
 
     # Vérifier que le produit existe et est actif
     produit = db.query(ProduitAssurance).filter(

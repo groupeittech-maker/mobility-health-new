@@ -70,6 +70,21 @@ def _stub_email_delivery(monkeypatch):
     monkeypatch.setattr(settings, "EMAIL_DELIVERY_MODE", "stub")
 
 
+@pytest.fixture(autouse=True)
+def _courtier_cameroun_par_defaut(db):
+    """Un courtier par pays est désormais requis à la souscription : on en
+    enregistre un pour le pays de résidence des fixtures (Cameroun)."""
+    from app.models.assureur import Assureur
+    from app.models.courtier import Courtier
+
+    assureur = Assureur(nom="Assureur Tests Auto", pays="Cameroun")
+    db.add(assureur)
+    db.flush()
+    db.add(Courtier(nom="Courtier Tests Auto", pays="Cameroun", assureur_id=assureur.id))
+    db.commit()
+    yield
+
+
 # Pas de Redis en test : broker mémoire pour que task.delay() n'ouvre jamais
 # de connexion réseau (les retries kombu coûtaient ~100 s par appel).
 # Les tâches restent mises en file sans être exécutées, comme sans worker.

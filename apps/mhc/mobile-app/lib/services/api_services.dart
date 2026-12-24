@@ -300,6 +300,21 @@ class CourtiersService {
       rethrow;
     }
   }
+
+  /// Courtier du pays de résidence de l'utilisateur connecté (un courtier
+  /// par pays — l'intermédiaire n'est pas choisi). null si aucun.
+  Future<Map<String, dynamic>?> getCourtierByCountry() async {
+    try {
+      final data = await _api.get<dynamic>(
+        '/courtiers/by-country',
+        fromJson: (d) => d,
+      );
+      return data is Map<String, dynamic> ? data : null;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
 }
 
 /// Projets de voyage (GET/POST /voyages/) - authentifié.

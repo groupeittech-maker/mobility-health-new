@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from app.api.v1.auth import get_current_user, get_current_user_optional
+from app.core.courtier_country import resolve_courtier_for_pays
 from app.core.database import get_db
 from app.models.courtier import Courtier
 from app.schemas.courtier import CourtierResponse
@@ -23,6 +25,18 @@ async def list_courtiers(
     if assureur_id is not None:
         query = query.filter(Courtier.assureur_id == assureur_id)
     return query.order_by(Courtier.nom.asc()).all()
+
+
+@router.get("/by-country", response_model=Optional[CourtierResponse])
+async def get_courtier_for_country(
+    pays: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user_optional),
+):
+    """Courtier du pays de résidence — paramètre `pays`, sinon celui du
+    profil de l'utilisateur connecté. None si aucun courtier pour ce pays."""
+    target_pays = pays or getattr(current_user, "pays_residence", None)
+    return resolve_courtier_for_pays(db, target_pays)
 
 
 @router.get("/{courtier_id}/logo")

@@ -113,11 +113,7 @@ class StepProduitScreen extends StatefulWidget {
   const StepProduitScreen({
     super.key,
     required this.onContinue,
-    required this.canalDistribution,
-    required this.selectedCourtierId,
-    required this.courtiers,
-    required this.onCanalChanged,
-    required this.onCourtierChanged,
+    required this.resolvedCourtier,
     this.onBackToVoyage,
     this.products,
     this.devisParProduit,
@@ -132,11 +128,9 @@ class StepProduitScreen extends StatefulWidget {
 
   /// Appelé avec le productId de la carte sélectionnée.
   final void Function(int productId) onContinue;
-  final String canalDistribution;
-  final int? selectedCourtierId;
-  final List<Map<String, dynamic>> courtiers;
-  final Future<void> Function(String value) onCanalChanged;
-  final Future<void> Function(int? courtierId) onCourtierChanged;
+  /// Courtier agréé du pays de résidence de l'assuré (null = aucun
+  /// enregistré → la souscription sera refusée par le serveur).
+  final Map<String, dynamic>? resolvedCourtier;
   /// Retour à l’étape voyage si aucune offre ne correspond au parcours.
   final VoidCallback? onBackToVoyage;
   /// Produits renvoyés par l’API (liste vide = aucune offre pour ce voyage, pas de fallback).
@@ -217,90 +211,24 @@ class _StepProduitScreenState extends State<StepProduitScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Passez-vous par un intermédiaire ?',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF352A42)),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      ChoiceChip(
-                        label: const Text('Oui'),
-                        selected: widget.canalDistribution == 'courtier',
-                        onSelected: (_) => widget.onCanalChanged('courtier'),
-                        selectedColor: const Color(0xFFE9F9F6),
-                        labelStyle: TextStyle(
-                          color: widget.canalDistribution == 'courtier'
-                              ? const Color(0xFF087F72)
-                              : AppColors.secondary,
-                        ),
+                  if (widget.resolvedCourtier != null)
+                    Text(
+                      'Courtier agréé pour votre pays de résidence : '
+                      '${widget.resolvedCourtier?['nom'] ?? ''}',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF087F72),
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: 8),
-                      ChoiceChip(
-                        label: const Text('Non'),
-                        selected: widget.canalDistribution != 'courtier',
-                        onSelected: (_) => widget.onCanalChanged('assureur'),
-                        selectedColor: const Color(0xFFE9F9F6),
-                        labelStyle: TextStyle(
-                          color: widget.canalDistribution != 'courtier'
-                              ? const Color(0xFF087F72)
-                              : AppColors.secondary,
-                        ),
+                    )
+                  else
+                    Text(
+                      'Aucun courtier n’est encore enregistré pour votre pays '
+                      'de résidence : la souscription est impossible pour le moment.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFF64748B),
                       ),
-                    ],
-                  ),
-                  if (widget.canalDistribution == 'courtier') ...[
-                    const SizedBox(height: 10),
-                    if (widget.courtiers.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          'Aucun intermédiaire disponible pour ce contexte. Vous pouvez répondre « Non ».',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: const Color(0xFF64748B),
-                          ),
-                        ),
-                      ),
-                    if (widget.courtiers.isNotEmpty)
-                      DropdownButtonFormField<int>(
-                        initialValue: widget.selectedCourtierId,
-                        decoration: InputDecoration(
-                          labelText: 'Sélectionnez votre intermédiaire *',
-                          labelStyle: const TextStyle(
-                            color: AppColors.secondary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFDFD8E9)),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide:
-                                const BorderSide(color: Color(0xFFDFD8E9)),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 12),
-                        ),
-                        items: widget.courtiers
-                            .map(
-                              (c) => DropdownMenuItem<int>(
-                                value: _optInt(c['id']),
-                                child: Text(
-                                  c['nom']?.toString() ?? 'Intermédiaire',
-                                  style: const TextStyle(fontSize: 13),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) => widget.onCourtierChanged(v),
-                      ),
-                  ],
+                    ),
                 ],
               ),
             ),
@@ -375,13 +303,9 @@ class _StepProduitScreenState extends State<StepProduitScreen> {
                 final assureur = p.assureur ?? '';
                 final assureurId = p.assureurId;
                 Map<String, dynamic>? linkedCourtier;
-                if (widget.canalDistribution == 'courtier' && assureurId != null) {
-                  for (final c in widget.courtiers) {
-                    if (c['assureur_id'] == assureurId) {
-                      linkedCourtier = c;
-                      break;
-                    }
-                  }
+                final rc = widget.resolvedCourtier;
+                if (rc != null && assureurId != null && _optInt(rc['assureur_id']) == assureurId) {
+                  linkedCourtier = rc;
                 }
                 final isCourtierMode = linkedCourtier != null;
                 final partnerName =

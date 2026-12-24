@@ -771,11 +771,6 @@
             if (state.selectedCourtierId) params.set('courtier_id', state.selectedCourtierId);
             const rawProducts = await apiCall(`/products/?${params.toString()}`);
             state.products = Array.isArray(rawProducts) ? rawProducts : [];
-            state.courtiers = await loadCourtiersForProducts(state.products);
-            if (state.selectedCourtierId && !state.courtiers.some((c) => c.id === state.selectedCourtierId)) {
-                state.selectedCourtierId = null;
-            }
-            renderCourtierSelect();
             renderProducts();
         } catch (e) {
             state.products = [];
@@ -805,14 +800,22 @@
         } catch (e) { /* devis non bloquant */ }
     }
 
-    function renderCourtierSelect() {
-        const wrap = $('courtierSelectWrap');
-        const sel = $('courtierSelect');
-        if (state.canalDistribution !== 'courtier') { wrap.style.display = 'none'; return; }
-        wrap.style.display = 'block';
-        sel.innerHTML = '<option value="">Sélectionner un courtier</option>' + state.courtiers
-            .map((c) => `<option value="${c.id}">${escapeHtml(c.nom)}</option>`).join('');
-        if (state.selectedCourtierId) sel.value = state.selectedCourtierId;
+    async function loadCourtierResolu() {
+        const el = $('courtierResolu');
+        if (!el) return;
+        try {
+            const res = await apiCall('/courtiers/by-country');
+            if (res && res.nom) {
+                el.className = '';
+                el.innerHTML = `Courtier agréé pour votre pays de résidence : <strong>${escapeHtml(res.nom)}</strong>`;
+            } else {
+                el.className = 'mh-muted';
+                el.textContent = 'Aucun courtier n\u2019est encore enregistré pour votre pays de résidence : la souscription est impossible pour le moment.';
+            }
+        } catch (e) {
+            el.className = 'mh-muted';
+            el.textContent = 'Vérification du courtier indisponible.';
+        }
     }
 
     function trancheLabel(q) {
@@ -936,20 +939,6 @@
                 return;
             }
             const age = await voyageurAge();
-            let courtierId = null;
-            if (state.canalDistribution === 'courtier') {
-                const product = state.products.find((p) => p.id === selectedProductId);
-                const aid = product?.assureur_id;
-                if (state.selectedCourtierId) {
-                    const sel = state.courtiers.find((c) => c.id === state.selectedCourtierId && c.assureur_id === aid);
-                    if (sel) courtierId = sel.id;
-                }
-                if (courtierId == null && aid != null) {
-                    const linked = state.courtiers.filter((c) => c.assureur_id === aid);
-                    if (linked.length) courtierId = linked[0].id;
-                }
-                if (courtierId == null) throw new Error('Aucun courtier éligible n\'a été trouvé pour ce produit.');
-            }
             const sub = await apiCall('/subscriptions/start', {
                 method: 'POST',
                 body: JSON.stringify({
@@ -957,8 +946,6 @@
                     projet_voyage_id: state.projetId,
                     date_debut: state.voyageData?.dateDepart,
                     destination_country_id: state.voyageData?.destinationCountryId,
-                    canal_distribution: state.canalDistribution,
-                    courtier_id: courtierId,
                     duree_jours: state.voyageData?.dureeJours,
                     age: age,
                     ...(state.pieceDeclaree ? {
@@ -1672,18 +1659,8 @@
 
         $('voyageContinueBtn').addEventListener('click', onVoyageContinue);
 
-        // Étape 2
-        document.querySelectorAll('input[name="canal"]').forEach((r) => {
-            r.addEventListener('change', async (e) => {
-                state.canalDistribution = e.target.value;
-                renderCourtierSelect();
-                if (state.voyageData) { await loadProductsForVoyage(); await fetchDevisPrices(); }
-            });
-        });
-        $('courtierSelect').addEventListener('change', async (e) => {
-            state.selectedCourtierId = parseInt(e.target.value, 10) || null;
-            if (state.voyageData && state.canalDistribution === 'courtier') { await loadProductsForVoyage(); await fetchDevisPrices(); }
-        });
+        // Étape 2 — courtier résolu par pays de résidence (choix masqué, exigence légale)
+        loadCourtierResolu();
         $('productsList').addEventListener('click', (e) => {
             const selId = e.target.dataset?.select;
             const detId = e.target.dataset?.details;

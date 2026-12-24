@@ -21,13 +21,6 @@ import 'step_medical_screen.dart';
 import 'step_paiement_screen.dart';
 import 'step_attestation_screen.dart';
 
-int? _optInt(dynamic value) {
-  if (value == null) return null;
-  if (value is int) return value;
-  if (value is num) return value.toInt();
-  return int.tryParse(value.toString().trim());
-}
-
 /// Flux « Nouvelle souscription » (kit MyMHC) : Voyage → Questionnaire →
 /// Assurance → Paiement, puis attestation/e-carte hors stepper. Connecté API.
 class NouvelleSouscriptionScreen extends StatefulWidget {
@@ -78,9 +71,9 @@ class _NouvelleSouscriptionScreenState extends State<NouvelleSouscriptionScreen>
   final ProductsService _productsService = ProductsService();
   final CourtiersService _courtiersService = CourtiersService();
   final VoyageDocumentsService _documentsService = VoyageDocumentsService();
-  String _canalDistribution = 'assureur';
-  int? _selectedCourtierId;
-  List<Map<String, dynamic>> _courtiers = const [];
+  /// Courtier du pays de résidence de l'assuré (résolu côté serveur —
+  /// l'intermédiaire n'est pas choisi dans l'application).
+  Map<String, dynamic>? _resolvedCourtier;
   /// Dossier soumis à la décision (revue/approuvé/refusé) : les étapes
   /// précédentes sont verrouillées — le dossier conserve sa trace.
   bool _dossierLocked = false;
@@ -154,52 +147,6 @@ class _NouvelleSouscriptionScreenState extends State<NouvelleSouscriptionScreen>
     }
   }
 
-  Future<List<Map<String, dynamic>>> _loadCourtiersForProducts(
-    List<ProductModel> products,
-  ) async {
-    final assureurIds = products
-        .map((p) => p.assureurId)
-        .whereType<int>()
-        .toSet()
-        .toList()
-      ..sort();
-    if (assureurIds.isEmpty) return const [];
-
-    final byId = <int, Map<String, dynamic>>{};
-    for (final assureurId in assureurIds) {
-      try {
-        final rows = await _courtiersService.getCourtiers(assureurId: assureurId);
-        for (final c in rows) {
-          final id = _optInt(c['id']);
-          if (id != null) byId[id] = c;
-        }
-      } on DioException catch (e) {
-        // Endpoint éventuellement absent/non exposé selon environnement.
-        if (e.response?.statusCode != 404) rethrow;
-      }
-    }
-
-    if (byId.isNotEmpty) {
-      final list = byId.values.toList();
-      list.sort((a, b) => (a['nom']?.toString() ?? '').compareTo(b['nom']?.toString() ?? ''));
-      return list;
-    }
-
-    // Fallback: récupérer tout puis filtrer par assureur lié.
-    try {
-      final all = await _courtiersService.getCourtiers();
-      final filtered = all.where((c) {
-        final aid = _optInt(c['assureur_id']);
-        return aid != null && assureurIds.contains(aid);
-      }).toList();
-      filtered.sort((a, b) => (a['nom']?.toString() ?? '').compareTo(b['nom']?.toString() ?? ''));
-      return filtered;
-    } on DioException catch (e) {
-      if (e.response?.statusCode == 404) return const [];
-      rethrow;
-    }
-  }
-
   void _goToPreviousStep() {
     // Dossier soumis (revue/approuvé/refusé) : on ne peut plus remonter
     // dans le formulaire — retour direct à l'écran précédent (historique).
@@ -229,15 +176,11 @@ class _NouvelleSouscriptionScreenState extends State<NouvelleSouscriptionScreen>
         canalDistribution: 'assureur',
       );
       final list = baseProducts;
-      final courtiers = await _loadCourtiersForProducts(baseProducts);
+      final resolvedCourtier = await _courtiersService.getCourtierByCountry();
       if (mounted) {
         setState(() {
           _products = list;
-          _courtiers = courtiers;
-          if (_selectedCourtierId != null &&
-              !_courtiers.any((c) => _optInt(c['id']) == _selectedCourtierId)) {
-            _selectedCourtierId = null;
-          }
+          _resolvedCourtier = resolvedCourtier;
           _loadingProducts = false;
         });
       }
@@ -514,43 +457,13 @@ class _NouvelleSouscriptionScreenState extends State<NouvelleSouscriptionScreen>
     try {
       final age = await _voyageurAge();
 
-      int? autoCourtierId;
-      if (_canalDistribution == 'courtier') {
-        ProductModel? product;
-        for (final p in (_products ?? const <ProductModel>[])) {
-          if (p.id == productId) {
-            product = p;
-            break;
-          }
-        }
-        final aid = product?.assureurId;
-        if (aid != null && _selectedCourtierId != null) {
-          final selected = _courtiers.where((c) {
-            final cid = _optInt(c['id']);
-            final courtierAssureurId = _optInt(c['assureur_id']);
-            return cid == _selectedCourtierId && courtierAssureurId == aid;
-          }).toList();
-          if (selected.isNotEmpty) {
-            autoCourtierId = _optInt(selected.first['id']);
-          }
-        }
-        if (aid != null) {
-          final linked = _courtiers.where((c) => _optInt(c['assureur_id']) == aid).toList();
-          if (linked.isNotEmpty && autoCourtierId == null) {
-            autoCourtierId = _optInt(linked.first['id']);
-          }
-        }
-        if (autoCourtierId == null) {
-          throw Exception('Aucun courtier eligible n\'a ete trouve pour ce produit.');
-        }
-      }
+      // Le courtier est déterminé côté serveur d'après le pays de résidence
+      // déclaré (un courtier par pays — exigence légale).
       final sub = await _subscriptionsService.startSubscription(
         produitAssuranceId: productId,
         projetVoyageId: _projetId,
         dateDebut: _voyageData?.dateDepart,
         destinationCountryId: _voyageData?.destinationCountryId,
-        canalDistribution: _canalDistribution,
-        courtierId: _canalDistribution == 'courtier' ? autoCourtierId : null,
         dureeJours: _voyageData?.dureeJours,
         age: age,
         pieceType: _voyageData?.pieceType,
@@ -706,28 +619,7 @@ class _NouvelleSouscriptionScreenState extends State<NouvelleSouscriptionScreen>
                         ),
                         StepProduitScreen(
                           products: _products,
-                          canalDistribution: _canalDistribution,
-                          selectedCourtierId: _selectedCourtierId,
-                          courtiers: _courtiers,
-                          onCanalChanged: (v) async {
-                            setState(() {
-                              _canalDistribution = v;
-                            });
-                            final data = _voyageData;
-                            if (data != null) {
-                              await _loadProductsForVoyage(data);
-                              await _fetchDevisPrices();
-                            }
-                          },
-                          onCourtierChanged: (id) async {
-                            setState(() => _selectedCourtierId = id);
-                            final data = _voyageData;
-                            if (data != null &&
-                                _canalDistribution == 'courtier') {
-                              await _loadProductsForVoyage(data);
-                              await _fetchDevisPrices();
-                            }
-                          },
+                          resolvedCourtier: _resolvedCourtier,
                           onBackToVoyage: () =>
                               setState(() => _currentStep = 1),
                           onContinue: _onProduitContinue,
