@@ -7,5 +7,6 @@ REFERENT_NOTIFICATION_TYPES: FrozenSet[str] = frozenset(
         "sos_alert",
         "medical_report_submitted",
         "invoice_medical_review",
+        "care_document_validation",
     }
 )

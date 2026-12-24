@@ -620,9 +620,11 @@ async def update_hospital_stay_report(
     if report.terminer_sejour:
         # La clôture du séjour doit produire le bulletin de sortie (114) — sans lui,
         # la facture est impossible (« soins terminés » exigé) et le dossier reste
-        # bloqué en cours de route. Émission intégrée à la transmission du rapport.
+        # bloqué en cours de route. Référentiel « ! » : le bulletin n'est émis
+        # qu'à la validation du rapport par le médecin-conseil — ici on exige
+        # seulement le mode de sortie et le résumé, conservés sur le séjour.
         from app.core.mhc_nomenclature import MhcCareDocumentType, MhcExitMode
-        from app.services.mhc_care_document_service import issue_care_document, _docs, _effective
+        from app.services.mhc_care_document_service import _docs, _effective
 
         modes_valides = {m.value for m in MhcExitMode}
         exit_types = {MhcCareDocumentType.BS.value, MhcCareDocumentType.ARS.value, MhcCareDocumentType.ARF.value}
@@ -631,33 +633,14 @@ async def update_hospital_stay_report(
             if not report.mode_sortie or report.mode_sortie not in modes_valides:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Mode de sortie requis pour clôturer le séjour (guérison, ambulatoire, transfert, rapatriement sanitaire ou autre) : le bulletin de sortie doit être émis avec le rapport.",
+                    detail="Mode de sortie requis pour clôturer le séjour (guérison, ambulatoire, transfert, rapatriement sanitaire ou autre) : le bulletin de sortie sera émis à la validation du rapport.",
                 )
-            try:
-                issue_care_document(
-                    db,
-                    sinistre,
-                    MhcCareDocumentType.BS.value,
-                    current_user,
-                    payload={
-                        "mode_sortie": report.mode_sortie,
-                        "date_entree": stay.started_at.isoformat() if getattr(stay, "started_at", None) else None,
-                        "date_sortie": datetime.utcnow().isoformat(),
-                        "duree_jours": report.duree_sejour_heures / 24 if report.duree_sejour_heures else None,
-                        "resume_rapport": report.resume,
-                    },
-                    notes="Bulletin émis automatiquement à la clôture du séjour (rapport médical).",
-                    alerte=sinistre.alerte,
-                    # Effet de la transmission du rapport par le médecin assigné —
-                    # pas une émission manuelle : le contrôle d'accès est
-                    # is_assigned_doctor ci-dessus, pas la matrice émetteur.
-                    enforce_roles=False,
-                )
-            except ValueError as exc:
+            if not (report.resume or "").strip():
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Impossible d'émettre le bulletin de sortie : {exc}",
+                    detail="Le résumé du rapport final est obligatoire : le bulletin de sortie ne peut pas être émis sans lui.",
                 )
+            stay.exit_mode = report.mode_sortie
 
     referent_push_queue: List[Tuple[int, int]] = []
     should_notify_report = previous_report_status != "submitted" and stay.report_status == "submitted"
@@ -728,6 +711,41 @@ async def validate_hospital_stay_report(
         stay.validated_at = datetime.utcnow()
         stay.validated_by_id = current_user.id
         stay.validation_notes = payload.notes
+
+        # Référentiel « ! » : le bulletin de sortie (114) ne peut pas être émis
+        # tant que le rapport n'est pas validé — il l'est donc ici, au moment de
+        # la validation, avec le mode de sortie choisi à la clôture du séjour.
+        if stay.ended_at and stay.exit_mode:
+            from app.core.mhc_nomenclature import MhcCareDocumentType
+            from app.services.mhc_care_document_service import issue_care_document, _docs, _effective
+
+            exit_types = {MhcCareDocumentType.BS.value, MhcCareDocumentType.ARS.value, MhcCareDocumentType.ARF.value}
+            has_exit_doc = any(d.document_type in exit_types for d in _effective(_docs(sinistre)))
+            if not has_exit_doc:
+                try:
+                    issue_care_document(
+                        db,
+                        sinistre,
+                        MhcCareDocumentType.BS.value,
+                        current_user,
+                        payload={
+                            "mode_sortie": stay.exit_mode,
+                            "date_entree": stay.started_at.isoformat() if getattr(stay, "started_at", None) else None,
+                            "date_sortie": stay.ended_at.isoformat(),
+                            "duree_jours": stay.report_duree_sejour_heures / 24 if stay.report_duree_sejour_heures else None,
+                            "resume_rapport": stay.report_resume,
+                        },
+                        notes="Bulletin émis automatiquement à la validation du rapport de séjour par le médecin-conseil.",
+                        alerte=sinistre.alerte,
+                        # Effet de la validation — pas une émission manuelle.
+                        enforce_roles=False,
+                    )
+                except ValueError as exc:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"Impossible d'émettre le bulletin de sortie : {exc}",
+                    )
+
         accountants = _get_users_by_role(db, Role.AGENT_COMPTABLE_HOPITAL, stay.hospital_id)
         if accountants:
             _notify_users(

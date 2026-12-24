@@ -175,7 +175,7 @@ class TestMhcCareDocumentWorkflow:
         assert bpcu.valid_until is not None
         assert "bh" in allowed_next_actions(sinistre)
         # BH émis par le partenaire-santé, double validation requise
-        bh = issue_care_document(db, sinistre, "bh", test_receptionist, payload={"diagnostic": "Paludisme"}, alerte=alerte)
+        bh = issue_care_document(db, sinistre, "bh", test_receptionist, payload={"diagnostic": "Paludisme", "motif_medical": "Fièvre et céphalées"}, alerte=alerte)
         db.flush()
         assert bh[0].validation_status == "en_attente"
         assert "-113" in bh[0].numero
@@ -225,7 +225,7 @@ class TestMhcCareDocumentWorkflow:
             sinistre,
             "bs",
             test_receptionist,
-            payload={"mode_sortie": "rapatriement_sanitaire", "destination": "Pointe-Noire"},
+            payload={"mode_sortie": "rapatriement_sanitaire", "destination": "Pointe-Noire", "resume_rapport": "Sortie stable, rapatriement sanitaire organisé"},
             alerte=alerte,
         )
         db.flush()
@@ -379,7 +379,7 @@ class TestMhcCareDocumentWorkflow:
         sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
         _grant_accord(db, sinistre, test_doctor)
         db.flush()
-        bh = issue_care_document(db, sinistre, "bh", test_receptionist, alerte=alerte)
+        bh = issue_care_document(db, sinistre, "bh", test_receptionist, payload={"motif_medical": "Fièvre"}, alerte=alerte)
         db.flush()
         # Le partenaire-santé n'est pas validateur du BH (médecin-conseil + pôle médical)
         try:
@@ -679,7 +679,7 @@ class TestMhcCareDocumentApi:
             # Un document validé ne peut plus être supprimé. Le BH exige un
             # bon 111 effectif : on ré-émet le BPCU supprimé plus haut.
             client.post(base, json={"document_type": "bpcu"})
-            r = client.post(base, json={"document_type": "bh", "payload": {"diagnostic": "X"}})
+            r = client.post(base, json={"document_type": "bh", "payload": {"diagnostic": "X", "motif_medical": "Traumatisme"}})
             bh_id = r.json()[0]["id"]
             _as(test_doctor)
             client.post(f"/api/v1/mhc/care-documents/{bh_id}/validation", json={"approve": True})
@@ -745,7 +745,7 @@ class TestMhcCareDocumentApi:
 
             # Le partenaire-santé émet le BH (en attente de double validation)
             _as(test_receptionist)
-            r = client.post(base, json={"document_type": "bh", "payload": {"diagnostic": "Paludisme"}})
+            r = client.post(base, json={"document_type": "bh", "payload": {"diagnostic": "Paludisme", "motif_medical": "Fièvre persistante"}})
             assert r.status_code == status.HTTP_201_CREATED
             bh = r.json()[0]
             assert bh["validation_status"] == "en_attente"

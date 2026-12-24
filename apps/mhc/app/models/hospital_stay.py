@@ -33,6 +33,9 @@ class HospitalStay(Base, TimestampMixin):
     report_examens = Column(JSON, nullable=True)
     report_resume = Column(Text, nullable=True)
     report_observations = Column(Text, nullable=True)
+    # Mode de sortie choisi à la clôture du séjour — le bulletin (114) n'est
+    # émis qu'à la validation du rapport par le médecin-conseil.
+    exit_mode = Column(String(30), nullable=True)
     report_submitted_at = Column(DateTime, nullable=True)
     report_submitted_by = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 

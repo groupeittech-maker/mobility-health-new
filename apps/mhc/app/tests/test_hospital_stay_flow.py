@@ -58,7 +58,7 @@ def _create_sinistre(db, test_user, test_hospital):
         sinistre,
         "bs",
         None,
-        payload={"mode_sortie": "guerison"},
+        payload={"mode_sortie": "guerison", "resume_rapport": "Évolution favorable, sortie autorisée"},
         alerte=alerte,
         enforce_roles=False,
     )
@@ -335,10 +335,11 @@ class TestHospitalStayFlow:
         reception_headers,
         hospital_doctor,
         hospital_doctor_headers,
+        hospital_referent_headers,
     ):
-        """La clôture du séjour doit produire le bulletin de sortie (114) à la
-        transmission du rapport — sinon la facturation bute plus tard sur
-        l'absence de document. Sans mode de sortie, la soumission est refusée."""
+        """La clôture du séjour exige le mode de sortie et le résumé ; le
+        bulletin de sortie (114) n'est émis qu'à la validation du rapport par
+        le médecin-conseil (référentiel « ! »)."""
         alerte, sinistre = _create_sinistre(db, test_user, test_hospital)
         # Retirer le bulletin pré-émis par la fixture : ce test couvre la
         # première émission, intégrée à la transmission du rapport.
@@ -378,8 +379,11 @@ class TestHospitalStayFlow:
             MhcCareDocument.document_type == "bs",
         ).count() == 0
 
-        # Avec mode de sortie : rapport transmis, séjour clos, bulletin émis.
+        # Avec mode de sortie et résumé : rapport transmis, séjour clos — mais
+        # le bulletin n'est pas encore émis : il attend la validation du rapport
+        # par le médecin-conseil (référentiel « ! »).
         payload["mode_sortie"] = "guerison"
+        payload["resume"] = "Évolution favorable, sortie autorisée"
         accepted = client.put(
             f"/api/v1/hospital-sinistres/hospital-stays/{stay_id}/report",
             json=payload,
@@ -389,6 +393,18 @@ class TestHospitalStayFlow:
         data = accepted.json()
         assert data["status"] == "awaiting_validation"
         assert data["ended_at"] is not None
+        assert db.query(MhcCareDocument).filter(
+            MhcCareDocument.sinistre_id == sinistre.id,
+            MhcCareDocument.document_type == "bs",
+        ).count() == 0
+
+        # Validation par le médecin-conseil → bulletin émis.
+        validation = client.post(
+            f"/api/v1/hospital-sinistres/hospital-stays/{stay_id}/validation",
+            json={"approve": True},
+            headers=hospital_referent_headers,
+        )
+        assert validation.status_code == status.HTTP_200_OK
 
         bulletins = db.query(MhcCareDocument).filter(
             MhcCareDocument.sinistre_id == sinistre.id,
@@ -397,6 +413,7 @@ class TestHospitalStayFlow:
         assert len(bulletins) == 1
         assert bulletins[0].statut == "emi"
         assert bulletins[0].payload["mode_sortie"] == "guerison"
+        assert bulletins[0].payload["resume_rapport"] == "Évolution favorable, sortie autorisée"
 
     def test_referent_validation_and_invoice_flow(
         self,

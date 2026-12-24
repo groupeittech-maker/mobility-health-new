@@ -9,7 +9,7 @@ Règles (Référentiel documentaire MHC) :
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from sqlalchemy.orm import Session, selectinload
 
@@ -25,6 +25,7 @@ from app.models.alerte import Alerte
 from app.models.hospital import Hospital
 from app.models.hospital_stay import HospitalStay
 from app.models.mhc_care_document import MhcCareDocument
+from app.models.notification import Notification
 from app.models.produit_assurance import ProduitAssurance
 from app.models.sinistre import Sinistre
 from app.models.souscription import Souscription
@@ -96,6 +97,15 @@ DOCUMENT_EMITTERS: Dict[MhcCareDocumentType, str] = {
     MhcCareDocumentType.ARF: GROUP_POLE_MEDICAL_MHC,
 }
 
+# Champs obligatoires à l'émission (référentiel « ! ») : le motif est lu par
+# les profils qui valident ; le résumé du rapport final clôt le parcours.
+# Chaque entrée = (champs alternatifs, libellé d'erreur) — un seul suffit.
+DOCUMENT_REQUIRED_FIELDS: Dict[MhcCareDocumentType, List[Tuple[Tuple[str, ...], str]]] = {
+    MhcCareDocumentType.BH: [(("motif_medical", "motif_hospitalisation"), "Le motif de l'hospitalisation")],
+    MhcCareDocumentType.BPH: [(("motif_medical", "motif_prolongation", "motif_hospitalisation"), "Le motif de la prolongation")],
+    MhcCareDocumentType.BS: [(("resume_rapport", "resume_medical"), "Le résumé du rapport final")],
+}
+
 # Groupes validateurs requis par type de document, DANS L'ORDRE (colonne
 # « Validé par » / étapes 5b-5c et 7b du workflow). Liste vide = aucune
 # validation — le document est effectif dès l'émission. Le refus de prise en
@@ -135,6 +145,46 @@ def _in_group(user: Optional[User], group: str) -> bool:
 
 def required_validator_groups(doc_type: MhcCareDocumentType) -> List[str]:
     return list(DOCUMENT_VALIDATORS.get(doc_type, []))
+
+
+def _group_recipients(db: Session, sinistre: Sinistre, group: str) -> List[User]:
+    """Destinataires de la notification « document à valider » pour un groupe."""
+    roles = list(GROUP_ROLES.get(group, set()))
+    if not roles:
+        return []
+    q = db.query(User).filter(User.is_active == True, User.role.in_(roles))  # noqa: E712
+    if group == GROUP_PARTENAIRE_SANTE:
+        if not sinistre.hospital_id:
+            return []
+        q = q.filter(User.hospital_id == sinistre.hospital_id)
+    elif group == GROUP_MEDECIN_CONSEIL and getattr(sinistre, "medecin_referent_id", None):
+        # Le médecin-conseil du dossier est destinataire ; à défaut, tout le pôle.
+        q = q.filter(User.id == sinistre.medecin_referent_id)
+    return q.all()
+
+
+def _notify_validation_request(
+    db: Session,
+    sinistre: Sinistre,
+    document: MhcCareDocument,
+    group: str,
+) -> None:
+    """Chaque demande de validation arrive dans « Notifications » du prochain
+    groupe validateur — pas seulement dans le tableau de bord."""
+    titre = DOCUMENT_TITLES.get(MhcCareDocumentType(document.document_type), document.document_type)
+    numero = sinistre.numero_sinistre or f"sinistre #{sinistre.id}"
+    for u in _group_recipients(db, sinistre, group):
+        db.add(Notification(
+            user_id=u.id,
+            type_notification="care_document_validation",
+            titre=f"« {titre} » à valider",
+            message=(
+                f"Le document « {titre} » ({document.numero}) du {numero} "
+                f"attend votre validation ({GROUP_LABELS.get(group, group)})."
+            ),
+            lien_relation_type="sinistre",
+            lien_relation_id=sinistre.id,
+        ))
 
 
 def _ensure_emitter(actor: Optional[User], doc_type: MhcCareDocumentType) -> None:
@@ -314,6 +364,20 @@ def allowed_next_actions(sinistre: Sinistre) -> List[str]:
             a for a in actions
             if a in {MhcCareDocumentType.BRF.value, MhcCareDocumentType.BS.value} and a not in pending_types
         ]
+
+    # Parcours « ! » : tant que le rapport de séjour n'est pas émis par la
+    # clinique ET validé par le médecin-conseil, les documents de fin de
+    # parcours (sortie, rapatriements, décès) restent indisponibles.
+    stay = getattr(sinistre, "hospital_stay", None)
+    if stay is not None and getattr(stay, "report_status", None) != "approved":
+        exit_doc_types = {
+            MhcCareDocumentType.BS.value,
+            MhcCareDocumentType.BRS.value,
+            MhcCareDocumentType.ARS.value,
+            MhcCareDocumentType.ARF.value,
+            MhcCareDocumentType.BRF.value,
+        }
+        actions = [a for a in actions if a not in exit_doc_types]
     return actions
 
 
@@ -519,6 +583,14 @@ def _create_document(
     if valid_until:
         merged_payload["valable_jusqu_au"] = valid_until.isoformat()
 
+    # Champs obligatoires à l'émission (après enrichissement : la valeur peut
+    # venir de la saisie ou des données du dossier — jamais une case vide).
+    for fields, label in DOCUMENT_REQUIRED_FIELDS.get(doc_type, []):
+        if not any(str(merged_payload.get(f) or "").strip() for f in fields):
+            raise ValueError(
+                f"{label} est obligatoire pour émettre « {DOCUMENT_TITLES[doc_type]} »."
+            )
+
     validators = required_validator_groups(doc_type)
     validation_status = VALIDATION_PENDING if validators else VALIDATION_NOT_REQUIRED
 
@@ -595,6 +667,9 @@ def issue_care_document(
                 notes=notes,
             )
             created.append(brs)
+            brs_validators = required_validator_groups(MhcCareDocumentType.BRS)
+            if brs_validators:
+                _notify_validation_request(db, sinistre, brs, brs_validators[0])
         else:
             # Bulletin de sortie simple : aucune validation requise → clôture immédiate.
             _close_dossier(sinistre, alerte)
@@ -603,6 +678,10 @@ def issue_care_document(
     _require_allowed(sinistre, doc_type)
     document = _create_document(db, sinistre, doc_type, actor, payload, notes=notes)
     created.append(document)
+    if document.validation_status == VALIDATION_PENDING:
+        doc_validators = required_validator_groups(doc_type)
+        if doc_validators:
+            _notify_validation_request(db, sinistre, document, doc_validators[0])
 
     # Les effets de clôture ne s'appliquent que si le document est effectif dès
     # l'émission (aucune validation requise). Pour les documents à valider (ex.
@@ -730,6 +809,11 @@ def validate_care_document(
         document.validation_status = VALIDATION_APPROVED
         document.validated_at = _now()
         _apply_effective_effects(sinistre, document, alerte)
+    else:
+        # Le document reste en attente : notifier le prochain groupe validateur.
+        next_group = next((g for g in required if g not in approved_groups), None)
+        if next_group:
+            _notify_validation_request(db, sinistre, document, next_group)
     return document
 
 

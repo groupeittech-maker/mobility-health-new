@@ -432,7 +432,7 @@ function buildAlertRow(alert) {
                 <select class="action-select">
                     <option value="">⚙️ Actions</option>
                     <option data-act="preview" data-arg="${alert.id}">👁 Aperçu</option>
-                    <option data-href="${dossierUrl}">👨‍⚕️ Orienter le patient</option>
+                    ${alert.is_oriented ? '' : `<option data-href="${dossierUrl}">👨‍⚕️ Orienter le patient</option>`}
                 </select>
             </td>
         </tr>
