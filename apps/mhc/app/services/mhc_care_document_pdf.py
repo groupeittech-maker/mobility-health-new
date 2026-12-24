@@ -20,8 +20,11 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from xml.sax.saxutils import escape as _xml_escape
+
 from app.core.mhc_nomenclature import DOCUMENT_TITLES, EXIT_MODE_LABELS, MhcCareDocumentType
 from app.models.mhc_care_document import MhcCareDocument
+from app.services.mhc_care_document_service import DOCUMENT_VALIDATORS, GROUP_LABELS
 from app.services.pdf_service import _load_logo_bytes_mobility
 
 
@@ -64,8 +67,9 @@ DOC_NUMBER_LABELS: Dict[str, str] = {
 
 
 def _display(value: Any) -> str:
+    # Jamais de case vide sur un bon officiel : tiret cadratin « Non renseigné ».
     if value in (None, "", []):
-        return ""
+        return "—"
     if isinstance(value, list):
         return " ; ".join(str(v) for v in value)
     return str(value)
@@ -176,6 +180,15 @@ def _styles():
             fontName="Helvetica-Oblique",
             alignment=TA_CENTER,
             leading=10,
+        ),
+        "sign_name": ParagraphStyle(
+            "MhcSignName",
+            parent=base["Normal"],
+            fontSize=9,
+            textColor=MHC_TEXT,
+            fontName="Helvetica-Bold",
+            alignment=TA_CENTER,
+            leading=11,
         ),
     }
 
@@ -627,28 +640,112 @@ def _legal_text_html(doc_type: str) -> str:
     return texts.get(doc_type, "")
 
 
-def _signatory_labels(doc_type: str) -> List[str]:
+_ROLE_LABELS: Dict[str, str] = {
+    "admin": "Administrateur",
+    "agent_reception_hopital": "Agent d'accueil",
+    "medecin_hopital": "Médecin hospitalier",
+    "hospital_admin": "Administrateur établissement",
+    "medecin_referent_mh": "Médecin-conseil",
+    "medical_reviewer": "Pôle médical MHC",
+    "agent_medical_mhc": "Agent médical MHC",
+    "superviseur_affaires_medicales": "Superviseur affaires médicales",
+    "agent_conformite_medical": "Agent conformité médicale",
+    "sos_operator": "Opérateur SOS",
+    "agent_sinistre_mh": "Agent sinistre MHC",
+    "agent_comptable_hopital": "Agent comptable",
+}
+
+# Contrepartie « terrain » pour les documents sans validation électronique —
+# case de signature manuscrite (nom pré-rempli quand la donnée existe).
+_COUNTERPART_LABELS: Dict[str, str] = {
+    MhcCareDocumentType.BPCU.value: "LE MÉDECIN-CONSEIL",
+    MhcCareDocumentType.BRPCU.value: "LE MÉDECIN-CONSEIL",
+    MhcCareDocumentType.BS.value: "LE PARTENAIRE-SANTÉ",
+    MhcCareDocumentType.ARS.value: "LE VOYAGEUR ASSURÉ",
+    MhcCareDocumentType.ARF.value: "LE RÉCEPTIONNAIRE DE LA DÉPOUILLE",
+}
+
+
+def _role_label(role: Any) -> str:
+    val = getattr(role, "value", role)
+    return _ROLE_LABELS.get(str(val or ""), str(val or "").replace("_", " ").strip())
+
+
+def _counterpart_name(doc_type: str, payload: Dict[str, Any]) -> str:
+    voyageur = payload.get("voyageur") or {}
     mapping = {
-        MhcCareDocumentType.BPCU.value: ["DU PARTENAIRE-SANTÉ", "DU MEDECIN-CONSEIL"],
-        MhcCareDocumentType.BRPCU.value: ["DU PARTENAIRE-SANTÉ", "DU MEDECIN-CONSEIL"],
-        MhcCareDocumentType.BH.value: ["DU DEMANDEUR", "DU MEDECIN-CONSEIL", "DU PÔLE MÉDICAL MHC"],
-        MhcCareDocumentType.BPH.value: ["DU DEMANDEUR", "DU MEDECIN-CONSEIL", "DU PÔLE MÉDICAL MHC"],
-        MhcCareDocumentType.BS.value: ["DE MOBILITY HEALTH CARE", "DU PARTENAIRE-SANTÉ"],
-        MhcCareDocumentType.BRS.value: ["DU PARTENAIRE-SANTÉ", "DU MEDECIN-CONSEIL", "DU PÔLE MÉDICAL MHC"],
-        MhcCareDocumentType.ARS.value: ["DU PÔLE MÉDICAL MHC", "DU VOYAGEUR ASSURÉ"],
-        MhcCareDocumentType.BRF.value: ["DE L'OPÉRATEUR FUNÉRAIRE", "DU MEDECIN-CONSEIL", "DU PÔLE MÉDICAL MHC"],
-        MhcCareDocumentType.ARF.value: ["DU PÔLE MÉDICAL MHC", "DU RÉCEPTIONNAIRE DE LA DÉPOUILLE"],
+        MhcCareDocumentType.BPCU.value: payload.get("medecin_referent"),
+        MhcCareDocumentType.BRPCU.value: payload.get("medecin_referent"),
+        MhcCareDocumentType.BS.value: payload.get("medecin_traitant"),
+        MhcCareDocumentType.ARS.value: voyageur.get("nom"),
+        MhcCareDocumentType.ARF.value: payload.get("receptionnaire"),
     }
-    return mapping.get(doc_type, ["MOBILITY HEALTH CARE"])
+    return str(mapping.get(doc_type) or "")
 
 
-def _build_signatures(doc_type: str, styles) -> Table:
-    labels = _signatory_labels(doc_type)
-    col_w = CONTENT_WIDTH / len(labels)
-    header_row = [Paragraph(_label(lbl), styles["sign_label"]) for lbl in labels]
-    hint_row = [Paragraph("<i>Nom, fonction et cachet</i>", styles["sign_hint"]) for _ in labels]
-    space_row = ["" for _ in labels]
-    table = Table([header_row, hint_row, space_row], colWidths=[col_w] * len(labels), rowHeights=[None, None, 2.2 * cm])
+def _signatory_entries(document: MhcCareDocument) -> List[Tuple[str, str, str]]:
+    """Colonnes « Décisions » : émetteur et validateurs RÉELS du document.
+
+    Retourne des triplets (label, nom, ligne info : fonction/date ou statut)."""
+    payload = document.payload or {}
+    doc_type = document.document_type
+    entries: List[Tuple[str, str, str]] = []
+
+    issuer = getattr(document, "issued_by", None)
+    issuer_name = (getattr(issuer, "full_name", "") or "").strip()
+    issuer_info = _role_label(getattr(issuer, "role", ""))
+    if document.issued_at:
+        stamp = _format_date(document.issued_at)
+        issuer_info = f"{issuer_info} — le {stamp}" if issuer_info else f"le {stamp}"
+    entries.append(("ÉMIS PAR", issuer_name, issuer_info or "Mobility Health Care"))
+
+    validations = list(document.validations or [])
+    try:
+        required = DOCUMENT_VALIDATORS.get(MhcCareDocumentType(doc_type), [])
+    except ValueError:
+        required = []
+    for group in required:
+        group_label = GROUP_LABELS.get(group, group).upper()
+        verdict = next((v for v in reversed(validations) if v.get("groupe") == group), None)
+        if verdict and verdict.get("approuve"):
+            entries.append(
+                (f"VALIDÉ PAR — {group_label}", verdict.get("user_name") or "", f"le {_format_date(verdict.get('at'))}")
+            )
+        elif verdict:
+            entries.append(
+                (f"REFUSÉ PAR — {group_label}", verdict.get("user_name") or "", f"le {_format_date(verdict.get('at'))}")
+            )
+        else:
+            entries.append((f"VALIDÉ PAR — {group_label}", "", "En attente de validation"))
+
+    if not required:
+        entries.append(
+            (
+                _COUNTERPART_LABELS.get(doc_type, "LE PARTENAIRE-SANTÉ"),
+                _counterpart_name(doc_type, payload),
+                "Nom, fonction et cachet",
+            )
+        )
+    return entries
+
+
+def _build_signatures(document: MhcCareDocument, styles) -> Table:
+    entries = _signatory_entries(document)
+    col_w = CONTENT_WIDTH / len(entries)
+    header_row = [Paragraph(_label(lbl), styles["sign_label"]) for lbl, _, _ in entries]
+    name_row = [
+        Paragraph(f"<b>{_xml_escape(name)}</b>" if name else "", styles["sign_name"])
+        for _, name, _ in entries
+    ]
+    info_row = [
+        Paragraph(f"<i>{_xml_escape(info)}</i>", styles["sign_hint"]) for _, _, info in entries
+    ]
+    space_row = ["" for _ in entries]
+    table = Table(
+        [header_row, name_row, info_row, space_row],
+        colWidths=[col_w] * len(entries),
+        rowHeights=[None, None, None, 2.2 * cm],
+    )
     table.setStyle(
         TableStyle(
             [
@@ -696,7 +793,7 @@ def _build_official_story(document: MhcCareDocument, styles) -> List[Any]:
         story.append(Spacer(1, 0.12 * cm))
 
     story.append(_section_bar(6, "Décisions", styles))
-    story.append(_build_signatures(doc_type, styles))
+    story.append(_build_signatures(document, styles))
     return story
 
 

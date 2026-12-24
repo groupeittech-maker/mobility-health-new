@@ -290,3 +290,75 @@ class TestValidationNotifications:
         )
         db.flush()
         assert _notifications_for(db, test_doctor) == []
+
+
+class TestPdfSignatures:
+    """A4 : les PDF affichent l'émetteur et les validateurs réels.
+    A5 : aucune case vide — « — » quand la donnée manque."""
+
+    def test_display_never_empty(self):
+        from app.services.mhc_care_document_pdf import _display
+
+        assert _display(None) == "—"
+        assert _display("") == "—"
+        assert _display([]) == "—"
+        assert _display("OK") == "OK"
+
+    def test_signatory_entries_issuer_and_validators(
+        self, db, test_user, test_product, test_hospital, test_doctor, test_receptionist, test_medical_reviewer
+    ):
+        from app.services.mhc_care_document_pdf import _signatory_entries
+
+        sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
+        sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
+        _grant_accord(db, sinistre, test_doctor)
+        bh = issue_care_document(
+            db, sinistre, "bh", test_receptionist,
+            payload={"motif_medical": "Fièvre"}, alerte=alerte,
+        )[0]
+        db.refresh(bh)
+
+        entries = _signatory_entries(bh)
+        # Émetteur réel : nom + fonction + date
+        assert entries[0][0] == "ÉMIS PAR"
+        assert entries[0][1] == "Reception User"
+        assert "Agent d'accueil" in entries[0][2]
+        # Validateurs requis, dans l'ordre, encore en attente
+        assert entries[1][0].startswith("VALIDÉ PAR")
+        assert "MÉDECIN-CONSEIL" in entries[1][0]
+        assert entries[1][1] == ""
+        assert entries[1][2] == "En attente de validation"
+        assert "PÔLE MÉDICAL" in entries[2][0]
+
+        # Validation médecin-conseil → son nom apparaît
+        validate_care_document(db, sinistre, bh, test_doctor, approve=True, alerte=alerte)
+        db.flush()
+        db.refresh(bh)
+        entries = _signatory_entries(bh)
+        assert entries[1][1] == "Doctor User"
+        assert "le " in entries[1][2]
+        assert entries[2][2] == "En attente de validation"
+
+        # Validation pôle médical → tout est signé
+        validate_care_document(db, sinistre, bh, test_medical_reviewer, approve=True, alerte=alerte)
+        db.flush()
+        db.refresh(bh)
+        entries = _signatory_entries(bh)
+        assert entries[2][1] == "Pôle Médical MHC"
+        assert all(e[1] for e in entries)
+
+    def test_pdf_builds_with_real_signatures(
+        self, db, test_user, test_product, test_hospital, test_doctor, test_receptionist
+    ):
+        from app.services.mhc_care_document_pdf import build_care_document_pdf
+
+        sinistre, alerte, _ = _open_sinistre(db, test_user, test_product, test_hospital)
+        sinistre.numero_sinistre = allocate_sinistre_number(db, sinistre)
+        _grant_accord(db, sinistre, test_doctor)
+        bh = issue_care_document(
+            db, sinistre, "bh", test_receptionist,
+            payload={"motif_medical": "Fièvre"}, alerte=alerte,
+        )[0]
+        pdf = build_care_document_pdf(bh)
+        assert pdf[:4] == b"%PDF"
+        assert len(pdf) > 500
