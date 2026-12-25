@@ -143,6 +143,7 @@
                 { label: 'Destinations & pays', href: 'admin-destinations.html', feature: 'comptes_produits', minLevel: 'edition' },
                 { label: 'Modèles d’attestations', href: 'admin-attestations.html', feature: 'comptes_produits', minLevel: 'edition' },
                 { label: 'Hôtels & transporteurs médicaux', href: 'admin-ops.html', feature: 'alerte_sos' },
+                { label: 'TPA', href: 'admin-tpas.html', feature: 'comptes_intermediaires', minLevel: 'consultation' },
             ],
         },
         {
@@ -161,6 +162,7 @@
                 { label: 'Réception — dossiers assignés', href: 'hospital-reception.html', roles: ['hospital_admin', 'agent_reception_hopital'] },
                 { label: 'Facturation hôpital', href: 'hospital-invoices.html', roles: ['hospital_admin', 'agent_comptable_hopital'] },
                 { label: 'Prise en charge médecin', href: 'hospital-doctor.html', roles: ['hospital_admin', 'medecin_hopital'] },
+                { label: 'Portail TPA — dossiers réseau', href: 'tpa-dossiers.html', roles: ['agent_sinistre_tpa', 'agent_medical_tpa', 'agent_comptable_tpa'] },
             ],
         },
         { id: 'reporting', label: 'Reporting', icon: 'chart', href: 'statistics-portal.html', feature: 'encaissement_prime', internalOnly: true },

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des TPA - Back Office</title>
+    <link rel="stylesheet" href="css/style.css?v=20261028">
+    <link rel="stylesheet" href="css/admin.css?v=4">
+    <link rel="stylesheet" href="css/backoffice.css?v=26">
+</head>
+<body data-backoffice>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <img src="assets/logo_mobility_healthcare_officiel.png?v=3" alt="Mobility HealthCare" class="brand-logo">
+            </div>
+            <ul class="nav-menu">
+                <li><a href="admin-dashboard.html">Dashboard</a></li>
+                <li><a href="admin-products.html">Produits</a></li>
+                <li><a href="admin-tarification.html">Tarification</a></li>
+                <li><a href="admin-assureurs.html">Assureurs</a></li>
+                <li><a href="admin-courtiers.html">Courtiers</a></li>
+                <li><a href="admin-tpas.html" class="active">TPA</a></li>
+                <li><a href="admin-subscriptions.html">Souscriptions</a></li>
+                <li><a href="admin-users.html">Utilisateurs</a></li>
+                <li><a href="admin-hospitals.html">Hôpitaux</a></li>
+                <li><a href="admin-attestations.html">Attestations</a></li>
+                <li><a href="admin-destinations.html">Destinations</a></li>
+                <li><a href="statistics-portal.html">Statistiques</a></li>
+                <li><a href="#" onclick="logout()">Déconnexion</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard-header">
+            <div>
+                <h2>TPA — tiers administrateurs</h2>
+                <p>Intermédiaires disposant d'un réseau d'hôpitaux. Leurs agents suivent le circuit sinistre en lecture seule.</p>
+            </div>
+            <button class="btn btn-primary" id="newTpaBtn" data-requires-permission="comptes_intermediaires:edition">+ Nouveau TPA</button>
+        </div>
+
+        <div class="bo-list-card">
+            <div class="bo-list-toolbar">
+                <input type="search" id="searchInput" placeholder="Nom ou pays" class="grow">
+                <select id="actifFilter" aria-label="Statut">
+                    <option value="">Tous</option>
+                    <option value="1">Actifs</option>
+                    <option value="0">Inactifs</option>
+                </select>
+            </div>
+            <div id="listMount" class="table-wrapper">Chargement...</div>
+        </div>
+    </main>
+
+    <div class="bo-modal-backdrop" id="tpaModal">
+        <div class="bo-modal">
+            <div class="bo-modal-head">
+                <h3 id="formTitle">Nouveau TPA</h3>
+                <button type="button" class="bo-modal-close" id="tpaModalClose">&times;</button>
+            </div>
+            <form id="tpaForm">
+                <input type="hidden" id="tpaId">
+                <div class="form-grid two-col">
+                    <div class="form-group">
+                        <label for="nom">Nom *</label>
+                        <input id="nom" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="pays">Pays</label>
+                        <input id="pays">
+                    </div>
+                    <div class="form-group">
+                        <label for="email">E-mail</label>
+                        <input id="email" type="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="telephone">Téléphone</label>
+                        <input id="telephone">
+                    </div>
+                    <div class="form-group">
+                        <label for="contactNom">Contact</label>
+                        <input id="contactNom">
+                    </div>
+                    <div class="form-group">
+                        <label for="estActif">Statut</label>
+                        <select id="estActif">
+                            <option value="1">Actif</option>
+                            <option value="0">Inactif</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="adresse">Adresse</label>
+                        <textarea id="adresse" rows="2"></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="hospitalIds">Hôpitaux du réseau</label>
+                        <select id="hospitalIds" multiple size="5"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="agentsSinistreIds">Agents sinistre TPA</label>
+                        <select id="agentsSinistreIds" multiple size="3"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="agentsMedicalIds">Agents médical TPA</label>
+                        <select id="agentsMedicalIds" multiple size="3"></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="agentsComptableIds">Agents comptable TPA</label>
+                        <select id="agentsComptableIds" multiple size="3"></select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="notes">Notes</label>
+                        <textarea id="notes" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="bo-modal-actions">
+                    <button class="btn-outline" type="button" id="tpaModalCancel">Annuler</button>
+                    <button class="btn-primary" type="submit">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261013"></script>
+    <script src="js/auth.js?v=5"></script>
+    <script src="js/health-check.js?v=2"></script>
+    <script src="js/admin-tpas.js?v=1"></script>
+    <script src="js/permissions.js?v=6"></script>
+    <script src="js/backoffice-nav.js?v=26"></script>
+</body>
+</html>

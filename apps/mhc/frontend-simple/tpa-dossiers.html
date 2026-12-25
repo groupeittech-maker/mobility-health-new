@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portail TPA — suivi des dossiers - Mobility Health Care</title>
+    <link rel="stylesheet" href="css/style.css?v=20261028">
+    <link rel="stylesheet" href="css/admin.css?v=4">
+    <link rel="stylesheet" href="css/backoffice.css?v=26">
+</head>
+<body class="protected" data-backoffice>
+    <nav class="navbar">
+        <div class="container">
+            <div class="navbar-brand">
+                <img src="assets/logo_mobility_healthcare_officiel.png?v=3" alt="Mobility HealthCare" class="brand-logo">
+                <span class="brand-text">Portail TPA</span>
+            </div>
+            <ul class="nav-menu">
+                <li><a href="tpa-dossiers.html" class="active">Dossiers réseau</a></li>
+                <li><a href="#" onclick="logout()">Déconnexion</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard-header">
+            <div>
+                <h2 id="tpaTitle">Dossiers de votre réseau</h2>
+                <p class="muted" id="tpaSubtitle">Suivi en lecture seule des sinistres traités dans les hôpitaux de votre réseau.</p>
+            </div>
+            <div class="section-tabs">
+                <button class="tab-btn active" data-section="dossiersSection">Dossiers</button>
+                <button class="tab-btn" data-section="hopitauxSection">Hôpitaux du réseau</button>
+            </div>
+        </div>
+
+        <section id="dossiersSection" class="dashboard-section">
+            <div class="table-toolbar">
+                <input type="text" id="searchInput" placeholder="N° sinistre ou n° alerte">
+                <select id="statutFilter" aria-label="Statut">
+                    <option value="">Tous les statuts</option>
+                    <option value="en_cours">En cours</option>
+                    <option value="resolu">Résolu</option>
+                    <option value="annule">Annulé</option>
+                </select>
+                <select id="hopitalFilter" aria-label="Hôpital">
+                    <option value="">Tous les hôpitaux</option>
+                </select>
+            </div>
+            <div id="dossiersMount" class="table-wrapper">Chargement...</div>
+        </section>
+
+        <section id="hopitauxSection" class="dashboard-section" hidden>
+            <div id="hopitauxMount" class="table-wrapper">Chargement...</div>
+        </section>
+    </main>
+
+    <div class="bo-modal-backdrop" id="dossierModal">
+        <div class="bo-modal bo-modal-wide">
+            <div class="bo-modal-head">
+                <h3 id="dossierTitle">Dossier</h3>
+                <button type="button" class="bo-modal-close" id="dossierModalClose">&times;</button>
+            </div>
+            <div id="dossierDetail" class="bo-modal-body">Chargement...</div>
+        </div>
+    </div>
+
+    <script src="js/api.js?v=20261013"></script>
+    <script src="js/auth.js?v=5"></script>
+    <script src="js/health-check.js?v=2"></script>
+    <script src="js/tpa-dossiers.js?v=1"></script>
+    <script src="js/permissions.js?v=6"></script>
+    <script src="js/backoffice-nav.js?v=26"></script>
+</body>
+</html>

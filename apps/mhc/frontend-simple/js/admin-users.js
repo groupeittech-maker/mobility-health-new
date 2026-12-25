@@ -84,6 +84,9 @@ const ROLE_OPTIONS = [
     { value: 'agent_sinistre_courtier', label: 'Agent sinistre (intermédiaire)' },
     { value: 'agent_medical_assureur', label: 'Agent médical (assureur)' },
     { value: 'agent_verificateur_reassureur', label: 'Agent vérificateur (réassureur)' },
+    { value: 'agent_sinistre_tpa', label: 'Agent sinistre (TPA)' },
+    { value: 'agent_medical_tpa', label: 'Agent médical (TPA)' },
+    { value: 'agent_comptable_tpa', label: 'Agent comptable (TPA)' },
 ];
 
 // Rôle cible → fonctionnalité « Gestion des comptes » exigée (niveau Édition)
@@ -107,6 +110,9 @@ const ROLE_CREATION_FEATURES = {
     agent_comptable_courtier: 'comptes_intermediaires',
     assistant_souscription: 'comptes_intermediaires',
     agent_verificateur_reassureur: 'comptes_reassureurs',
+    agent_sinistre_tpa: 'comptes_intermediaires',
+    agent_medical_tpa: 'comptes_intermediaires',
+    agent_comptable_tpa: 'comptes_intermediaires',
 };
 
 function canCreateRole(roleValue) {
@@ -771,6 +777,27 @@ function setupCreateUserForm() {
         refreshReassureurs();
     }
 
+    // Sélecteur TPA affiché pour les profils agents TPA.
+    const TPA_AGENT_ROLES = ['agent_sinistre_tpa', 'agent_medical_tpa', 'agent_comptable_tpa'];
+    const tpaGroup = document.getElementById('tpaGroup');
+    const tpaSelect = document.getElementById('userTpa');
+    if (roleSelect && tpaGroup && tpaSelect) {
+        const refreshTpas = async () => {
+            const show = TPA_AGENT_ROLES.includes(roleSelect.value);
+            tpaGroup.style.display = show ? '' : 'none';
+            if (show && !tpaSelect.dataset.loaded && typeof apiCall === 'function') {
+                try {
+                    const items = await apiCall('/admin/tpas');
+                    tpaSelect.innerHTML = '<option value="">— Sélectionner —</option>' +
+                        (items || []).map(r => `<option value="${r.id}">${r.nom}</option>`).join('');
+                    tpaSelect.dataset.loaded = '1';
+                } catch (_) { /* liste non accessible */ }
+            }
+        };
+        roleSelect.addEventListener('change', refreshTpas);
+        refreshTpas();
+    }
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         const formData = new FormData(form);
@@ -789,6 +816,10 @@ function setupCreateUserForm() {
         const reassureurId = parseInt(formData.get('reassureur_id'), 10);
         if (reassureurId) {
             payload.reassureur_id = reassureurId;
+        }
+        const tpaId = parseInt(formData.get('tpa_id'), 10);
+        if (tpaId) {
+            payload.tpa_id = tpaId;
         }
         
         const pwd = payload.password || '';

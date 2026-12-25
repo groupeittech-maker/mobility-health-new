@@ -248,6 +248,17 @@ _AGENT_ACCUEIL_PARTENAIRE = _perms(
 
 _AGENT_COMPTABLE_PARTENAIRE_SANTE = _perms(**{F_FACTURATION_MEDICALE: E})
 
+# TPA — lecture seule, scopée aux hôpitaux du réseau (portail /tpa).
+_AGENT_SINISTRE_TPA = _perms(
+    **{f: C for f in (F_ALERTE_SOS, F_SINISTRES, F_PRISE_EN_CHARGE, F_HOSPITALISATION, F_BULLETIN_SORTIE, F_RAPATRIEMENT)},
+)
+_AGENT_MEDICAL_TPA = _perms(
+    **{f: C for f in (F_PRISE_EN_CHARGE, F_BULLETIN_SORTIE, F_HOSPITALISATION, F_RAPATRIEMENT, F_RAPPORT_MEDICAL)},
+)
+_AGENT_COMPTABLE_TPA = _perms(
+    **{f: C for f in (F_SINISTRES, F_FACTURATION_MEDICALE, F_PAIEMENT_SINISTRE, F_ENCAISSEMENT_QUOTE_PART_SINISTRE)},
+)
+
 # Médecin-conseil : première validation de la chaîne médicale.
 _MEDECIN_CONSEIL = _perms(
     **{f: E for f in (F_ALERTE_SOS, F_PRISE_EN_CHARGE, F_RAPATRIEMENT)},
@@ -292,6 +303,10 @@ ROLE_PERMISSIONS: Dict[str, Dict[str, str]] = {
     "agent_comptable_courtier": _AGENT_COMPTABLE_PARTENAIRE,
     "agent_medical_assureur": _AGENT_MEDICAL_ASSUREUR,
     "agent_verificateur_reassureur": _AGENT_VERIFICATEUR_REASSUREUR,
+    # Externes — TPA (réseau d'hôpitaux, lecture seule)
+    "agent_sinistre_tpa": _AGENT_SINISTRE_TPA,
+    "agent_medical_tpa": _AGENT_MEDICAL_TPA,
+    "agent_comptable_tpa": _AGENT_COMPTABLE_TPA,
     # Partenaires de santé
     "medecin_hopital": _AGENT_MEDICAL_PARTENAIRE,
     "agent_reception_hopital": _AGENT_ACCUEIL_PARTENAIRE,
@@ -328,6 +343,9 @@ ROLE_LABELS: Dict[str, str] = {
     "agent_comptable_hopital": "Agent comptable (partenaire santé)",
     "agent_medical_assureur": "Agent médical (assureur)",
     "agent_verificateur_reassureur": "Agent vérificateur (réassureur)",
+    "agent_sinistre_tpa": "Agent sinistre (TPA)",
+    "agent_medical_tpa": "Agent médical (TPA)",
+    "agent_comptable_tpa": "Agent comptable (TPA)",
     "hospital_admin": "Administrateur partenaire santé",
     "medecin_hopital": "Agent médical (partenaire santé)",
     "agent_reception_hopital": "Agent d'accueil (partenaire santé)",

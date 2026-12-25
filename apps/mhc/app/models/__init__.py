@@ -39,6 +39,7 @@ from app.models.hospital import Hospital
 from app.models.hospital_stay import HospitalStay
 from app.models.hospital_exam_tarif import HospitalExamTarif
 from app.models.hospital_act_tarif import HospitalActTarif
+from app.models.tpa import Tpa
 from app.models.destination import DestinationCountry, DestinationCity
 from app.models.ia_analysis import IAAnalysis, IAAnalysisAssureur, IAAnalysisDocument
 from app.models.mhc_reference_counter import MhcReferenceCounter
@@ -107,6 +108,7 @@ __all__ = [
     "HospitalStay",
     "HospitalExamTarif",
     "HospitalActTarif",
+    "Tpa",
     "DestinationCountry",
     "DestinationCity",
     "IAAnalysis",

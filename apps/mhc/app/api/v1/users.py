@@ -30,6 +30,7 @@ from app.services.user_service import UserService
 from app.models.attestation import Attestation
 from app.models.hospital import Hospital
 from app.models.reassureur import Reassureur
+from app.models.tpa import Tpa
 from app.models.souscription import Souscription
 from app.schemas.attestation import AttestationResponse
 from pydantic import BaseModel, EmailStr, field_serializer
@@ -60,6 +61,9 @@ _CREATION_COMPTE_FEATURE = {
     Role.AGENT_COMPTABLE_COURTIER: F_COMPTES_INTERMEDIAIRES,
     Role.ASSISTANT_SOUSCRIPTION: F_COMPTES_INTERMEDIAIRES,
     Role.AGENT_VERIFICATEUR_REASSUREUR: F_COMPTES_REASSUREURS,
+    Role.AGENT_SINISTRE_TPA: F_COMPTES_INTERMEDIAIRES,
+    Role.AGENT_MEDICAL_TPA: F_COMPTES_INTERMEDIAIRES,
+    Role.AGENT_COMPTABLE_TPA: F_COMPTES_INTERMEDIAIRES,
 }
 
 
@@ -98,6 +102,7 @@ class UserCreate(BaseModel):
     role_id: int | None = None
     hospital_id: int | None = None
     reassureur_id: int | None = None
+    tpa_id: int | None = None
     telephone: str | None = None
 
 
@@ -109,6 +114,7 @@ class UserUpdate(BaseModel):
     role: Role | None = None
     hospital_id: int | None = None
     reassureur_id: int | None = None
+    tpa_id: int | None = None
     # Coordonnées modifiables depuis MyMHC (téléphone / contact d'urgence)
     telephone: str | None = None
     numero_whatsapp: str | None = None
@@ -138,6 +144,7 @@ class UserResponse(BaseModel):
     role: str
     hospital_id: int | None = None
     reassureur_id: int | None = None
+    tpa_id: int | None = None
     email_verified: bool | None = None
     validation_inscription: str | None = None
     validation_inscription_date: datetime | None = None
@@ -183,6 +190,7 @@ async def get_users(
     search: str | None = None,
     hospital_id: int | None = None,
     reassureur_id: int | None = None,
+    tpa_id: int | None = None,
     validation_inscription: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
@@ -223,6 +231,8 @@ async def get_users(
         query = query.filter(User.hospital_id == hospital_id)
     if reassureur_id is not None:
         query = query.filter(User.reassureur_id == reassureur_id)
+    if tpa_id is not None:
+        query = query.filter(User.tpa_id == tpa_id)
     if search:
         pattern = f"%{search.strip()}%"
         query = query.filter(
@@ -299,6 +309,7 @@ async def create_user(
         role_id=user_data.role_id,
         hospital_id=user_data.hospital_id,
         reassureur_id=user_data.reassureur_id,
+        tpa_id=user_data.tpa_id,
         telephone=user_data.telephone,
         created_by_id=current_user.id,  # Lien avec l'admin qui crée le compte
         send_welcome_email=True
@@ -308,6 +319,7 @@ async def create_user(
     for field, model, structure_type in (
         ("hospital_id", Hospital, "partenaire-santé"),
         ("reassureur_id", Reassureur, "réassureur"),
+        ("tpa_id", Tpa, "tpa"),
     ):
         structure_id = getattr(user, field, None)
         if structure_id:
@@ -933,7 +945,7 @@ async def update_user(
                 ),
             )
 
-    old_structure_ids = {"hospital_id": user.hospital_id, "reassureur_id": user.reassureur_id}
+    old_structure_ids = {"hospital_id": user.hospital_id, "reassureur_id": user.reassureur_id, "tpa_id": user.tpa_id}
 
     # Update fields
     for field, value in update_data.items():
@@ -958,6 +970,7 @@ async def update_user(
     for field, model, structure_type in (
         ("hospital_id", Hospital, "partenaire-santé"),
         ("reassureur_id", Reassureur, "réassureur"),
+        ("tpa_id", Tpa, "tpa"),
     ):
         new_value = getattr(user, field, None)
         if field in update_data and new_value and new_value != old_structure_ids.get(field):

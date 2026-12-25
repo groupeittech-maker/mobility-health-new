@@ -54,6 +54,8 @@ class User(Base, TimestampMixin):
     hospital_id = Column(Integer, ForeignKey("hospitals.id", ondelete="SET NULL"), nullable=True, index=True)
     # Rattachement à un réassureur (portail externe en consultation).
     reassureur_id = Column(Integer, ForeignKey("reassureurs.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Rattachement à un TPA (agents en lecture seule sur le réseau d'hôpitaux).
+    tpa_id = Column(Integer, ForeignKey("tpas.id", ondelete="SET NULL"), nullable=True, index=True)
     created_by_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     # Anciennement : validation médecin MH. Désormais l’activation se fait par e-mail (champs conservés pour l’historique / admin).
     email_verified = Column(Boolean, default=False, nullable=False)
@@ -91,6 +93,7 @@ class User(Base, TimestampMixin):
     # Relations
     role_obj = relationship("RoleModel", back_populates="users", foreign_keys=[role_id])
     hospital = relationship("Hospital", back_populates="receptionists", foreign_keys=[hospital_id])
+    tpa = relationship("Tpa", back_populates="agents", foreign_keys=[tpa_id])
     created_by = relationship("User", remote_side=[id], foreign_keys=[created_by_id], post_update=True)
     contacts_proches = relationship("ContactProche", back_populates="user", cascade="all, delete-orphan")
     projets_voyage = relationship("ProjetVoyage", back_populates="user", cascade="all, delete-orphan")

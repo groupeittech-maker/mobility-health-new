@@ -27,6 +27,8 @@ from app.api.v1 import (
     admin_sinistres,
     admin_assureurs,
     admin_courtiers,
+    admin_tpas,
+    tpa,
     hospital_sinistres,
     destinations,
     courtiers,
@@ -185,6 +187,8 @@ api_router.include_router(admin_sinistres.router, prefix="/admin/sinistres", tag
 api_router.include_router(hospital_sinistres.router, prefix="/hospital-sinistres", tags=["hospital-sinistres"])
 api_router.include_router(admin_assureurs.router, prefix="/admin/assureurs", tags=["admin-assureurs"])
 api_router.include_router(admin_courtiers.router, prefix="/admin/courtiers", tags=["admin-courtiers"])
+api_router.include_router(admin_tpas.router, prefix="/admin/tpas", tags=["admin-tpas"])
+api_router.include_router(tpa.router, prefix="/tpa", tags=["tpa-portail"])
 api_router.include_router(assureur_sinistres.router, prefix="/assureur/sinistres", tags=["assureur-sinistres"])
 api_router.include_router(assureur_production.router, prefix="/assureur/production", tags=["assureur-production"])
 api_router.include_router(courtier_sinistres.router, prefix="/courtier/sinistres", tags=["courtier-sinistres"])

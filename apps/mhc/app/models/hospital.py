@@ -24,7 +24,9 @@ class Hospital(Base, TimestampMixin):
     capacite_lits = Column(Integer, nullable=True)
     notes = Column(Text, nullable=True)
     medecin_referent_id = Column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
-    
+    # Réseau TPA auquel l'établissement est rattaché (un seul TPA par hôpital).
+    tpa_id = Column(Integer, ForeignKey("tpas.id", ondelete="SET NULL"), nullable=True, index=True)
+
     # Relations
     sinistres = relationship("Sinistre", back_populates="hospital", foreign_keys="Sinistre.hospital_id")
     prestations = relationship("Prestation", back_populates="hospital", cascade="all, delete-orphan")
@@ -57,6 +59,7 @@ class Hospital(Base, TimestampMixin):
         back_populates="hospital",
         cascade="all, delete-orphan"
     )
+    tpa = relationship("Tpa", back_populates="hopitaux")
 
     @property
     def receptionists_count(self) -> int:

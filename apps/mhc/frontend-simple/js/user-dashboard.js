@@ -90,6 +90,9 @@ function getDashboardUrlForRole(role) {
         'agent_sinistre_courtier': 'courtier-sinistres.html',
         'agent_medical_assureur': 'assureur-production.html',
         'agent_verificateur_reassureur': 'reassureur-portal.html',
+        'agent_sinistre_tpa': 'tpa-dossiers.html',
+        'agent_medical_tpa': 'tpa-dossiers.html',
+        'agent_comptable_tpa': 'tpa-dossiers.html',
         'user': 'user-dashboard.html'
     };
     return roleMap[role] || 'index.html';

@@ -36,6 +36,10 @@ class Role(str, Enum):
     AGENT_SINISTRE_COURTIER = "agent_sinistre_courtier"
     AGENT_MEDICAL_ASSUREUR = "agent_medical_assureur"
     AGENT_VERIFICATEUR_REASSUREUR = "agent_verificateur_reassureur"
+    # Profils externes TPA (lecture seule, réseau d'hôpitaux rattachés)
+    AGENT_SINISTRE_TPA = "agent_sinistre_tpa"
+    AGENT_MEDICAL_TPA = "agent_medical_tpa"
+    AGENT_COMPTABLE_TPA = "agent_comptable_tpa"
 
 
 class StatutSouscription(str, Enum):
