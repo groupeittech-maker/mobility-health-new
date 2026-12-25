@@ -8,6 +8,7 @@ import '../../core/constants/mh_layout.dart';
 import '../../core/widgets/mh_app_bar.dart';
 import '../../core/widgets/mh_bottom_nav.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/branding_provider.dart';
 import '../../services/api_services.dart';
 import 'account_drawer.dart';
 import 'dashboard_screen.dart';
@@ -122,6 +123,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       appBar: MhAppBar(
         showBack: false,
+        title: context.watch<BrandingProvider>().courtierNom != null
+            ? context.watch<BrandingProvider>().displayName
+            : null,
         onBell: () => context.push('/notifications'),
         showAccount: true,
         onAccount: () => _scaffoldKey.currentState?.openDrawer(),

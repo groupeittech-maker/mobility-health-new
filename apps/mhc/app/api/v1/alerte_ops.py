@@ -230,7 +230,7 @@ class NotifyHospitalRequest(BaseModel):
 
 
 class ActionRequest(BaseModel):
-    action: str  # 'prise_en_charge' | 'hotel' | 'refuser'
+    action: str  # 'prise_en_charge' | 'refuser'
     notes: Optional[str] = None
 
 
@@ -531,10 +531,6 @@ async def execute_action(alerte_id: int, payload: ActionRequest, db: Session = D
             alerte.statut = "resolue"
         label = "Accord de prise en charge — bon 111 émis"
         _log_event(db, alerte_id, "accord_prise_en_charge", label, current_user)
-
-    elif payload.action == "hotel":
-        _log_event(db, alerte_id, "hotel", "Demande d'hébergement enregistrée", current_user, {"notes": payload.notes})
-        label = "Demande d'hôtel enregistrée"
 
     elif payload.action == "refuser":
         # Refus de prise en charge (étape 2b) : bon 112 émis immédiatement,

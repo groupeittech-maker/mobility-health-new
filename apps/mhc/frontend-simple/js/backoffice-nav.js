@@ -129,6 +129,7 @@
                 { label: 'Courtiers & intermédiaires', href: 'admin-courtiers.html', feature: 'comptes_intermediaires' },
                 { label: 'Réassureurs', href: 'admin-reassureurs.html', feature: 'comptes_reassureurs' },
                 { label: 'Partenaires santé', href: 'admin-hospitals.html', feature: 'comptes_partenaires_sante' },
+                { label: 'TPA', href: 'admin-tpas.html', feature: 'comptes_intermediaires', minLevel: 'consultation' },
             ],
         },
         {
@@ -142,8 +143,6 @@
                 { label: 'Frais et taxes', href: 'admin-tarification-frais.html', feature: 'comptes_produits', minLevel: 'edition' },
                 { label: 'Destinations & pays', href: 'admin-destinations.html', feature: 'comptes_produits', minLevel: 'edition' },
                 { label: 'Modèles d’attestations', href: 'admin-attestations.html', feature: 'comptes_produits', minLevel: 'edition' },
-                { label: 'Hôtels & transporteurs médicaux', href: 'admin-ops.html', feature: 'alerte_sos' },
-                { label: 'TPA', href: 'admin-tpas.html', feature: 'comptes_intermediaires', minLevel: 'consultation' },
             ],
         },
         {

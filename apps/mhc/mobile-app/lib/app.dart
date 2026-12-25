@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/mh_background.dart';
 import 'providers/auth_provider.dart';
+import 'providers/branding_provider.dart';
 import 'providers/locale_provider.dart';
 import 'router.dart';
 
@@ -24,10 +25,15 @@ class _MyAppState extends State<MyApp> {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider.value(value: _localeProvider),
+        ChangeNotifierProxyProvider<AuthProvider, BrandingProvider>(
+          create: (_) => BrandingProvider(),
+          update: (_, auth, branding) =>
+              (branding ?? BrandingProvider())..onUserChanged(auth.currentUser),
+        ),
       ],
-      child: Consumer<LocaleProvider>(
-        builder: (context, localeProvider, _) => MaterialApp.router(
-          title: 'Mobility Health Care',
+      child: Consumer2<LocaleProvider, BrandingProvider>(
+        builder: (context, localeProvider, branding, _) => MaterialApp.router(
+          title: branding.displayName,
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
           locale: localeProvider.locale,

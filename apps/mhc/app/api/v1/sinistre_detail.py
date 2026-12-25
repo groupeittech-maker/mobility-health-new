@@ -23,7 +23,6 @@ from app.models.hospital_stay import HospitalStay
 from app.models.invoice import Invoice
 from app.models.medical_workflow import HospitalMedicalReport
 from app.models.mhc_care_document import MhcCareDocument
-from app.models.ops_modules import TransportMission
 from app.models.sinistre import Sinistre
 from app.models.sinistre_attachment import SinistreAttachment
 from app.models.user import User
@@ -296,7 +295,6 @@ async def sinistre_parcours(
 
     docs = db.query(MhcCareDocument).filter(MhcCareDocument.sinistre_id == sinistre_id).all()
     alerte = db.query(Alerte).filter(Alerte.id == sinistre.alerte_id).first()
-    missions = db.query(TransportMission).filter(TransportMission.sinistre_id == sinistre_id).all()
     stay = db.query(HospitalStay).filter(HospitalStay.sinistre_id == sinistre_id).first()
     reports = (
         db.query(HospitalMedicalReport).filter(HospitalMedicalReport.stay_id == stay.id).all()
@@ -308,12 +306,6 @@ async def sinistre_parcours(
     # Appel urgence : l'alerte a été reçue → médecin-conseil en charge.
     if alerte:
         cells["medecin_conseil"]["appel_urgence"] = "A"
-
-    # Transport médical : mission créée (par l'hôpital ou MHC).
-    if missions:
-        cells["partenaire_sante"]["transport_medical"] = "A"
-        if sinistre.alerte_id:
-            cells["medecin_conseil"]["transport_medical"] = "A"
 
     # Documents de prise en charge.
     doc_by_type = {}

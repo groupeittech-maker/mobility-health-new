@@ -49,7 +49,6 @@ from app.api.v1 import (
     profile,
     reclamations,
     reassureur_portal,
-    ops_modules,
     sinistre_detail,
     bo_dashboard,
     destination_changes,
@@ -206,7 +205,6 @@ api_router.include_router(admin_reassureurs.router, prefix="/admin/reassureurs",
 api_router.include_router(medical_workflow.router, prefix="/medical", tags=["medical-workflow"])
 api_router.include_router(finance_outbound.router, prefix="/finance", tags=["finance-outbound"])
 api_router.include_router(reassureur_portal.router, prefix="/reassureur", tags=["reassureur-portal"])
-api_router.include_router(ops_modules.router, prefix="/ops", tags=["ops-modules"])
 api_router.include_router(sinistre_detail.router, prefix="/sinistre-detail", tags=["sinistre-detail"])
 api_router.include_router(bo_dashboard.router, prefix="/admin", tags=["bo-dashboard"])
 api_router.include_router(messaging.router, prefix="/messaging", tags=["messaging"])

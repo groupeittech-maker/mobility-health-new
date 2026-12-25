@@ -32,7 +32,6 @@ from app.models.alerte_ops import AlerteEvent, AlerteNote, AlerteStatutMedical
 from app.models.reassureur import ProduitSurprime, Reassureur
 from app.models.medical_workflow import HospitalMedicalReport
 from app.models.finance_outbound import PaiementFournisseur
-from app.models.ops_modules import Hotel, HotelAssignment, TransportMission, TransportProvider
 from app.models.sinistre import Sinistre
 from app.models.sinistre_process_step import SinistreProcessStep
 from app.models.hospital import Hospital
@@ -98,10 +97,6 @@ __all__ = [
     "ProduitSurprime",
     "HospitalMedicalReport",
     "PaiementFournisseur",
-    "Hotel",
-    "HotelAssignment",
-    "TransportMission",
-    "TransportProvider",
     "Sinistre",
     "SinistreProcessStep",
     "Hospital",
