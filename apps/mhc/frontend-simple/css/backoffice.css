@@ -1111,6 +1111,31 @@ body[data-backoffice] main .act-link {
     gap: 0.6rem;
     margin-top: 1.1rem;
 }
+.bo-modal .bo-form-section {
+    margin: 1.15rem 0 0.6rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px solid #efeaf6;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #522880;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.bo-modal .bo-form-section:first-of-type { margin-top: 0.2rem; }
+.bo-modal select[multiple] {
+    min-height: 5.5rem;
+    padding: 0.3rem;
+}
+.bo-modal select[multiple] option {
+    padding: 0.3rem 0.45rem;
+    border-radius: 0.3rem;
+}
+.bo-modal .form-group small.muted {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.68rem;
+    color: #7c7590;
+}
 .bo-modal .fgrid,
 .bo-modal .form-grid.two-col {
     display: grid;

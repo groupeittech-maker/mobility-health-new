@@ -6,7 +6,7 @@
     <title>Gestion des TPA - Back Office</title>
     <link rel="stylesheet" href="css/style.css?v=20261028">
     <link rel="stylesheet" href="css/admin.css?v=4">
-    <link rel="stylesheet" href="css/backoffice.css?v=26">
+    <link rel="stylesheet" href="css/backoffice.css?v=27">
 </head>
 <body data-backoffice>
     <nav class="navbar">
@@ -43,9 +43,9 @@
 
         <div class="bo-list-card">
             <div class="bo-list-toolbar">
-                <input type="search" id="searchInput" placeholder="Nom ou pays" class="grow">
+                <input type="search" id="searchInput" placeholder="Rechercher un TPA (nom ou pays)" class="grow">
                 <select id="actifFilter" aria-label="Statut">
-                    <option value="">Tous</option>
+                    <option value="">Tous les statuts</option>
                     <option value="1">Actifs</option>
                     <option value="0">Inactifs</option>
                 </select>
@@ -55,33 +55,34 @@
     </main>
 
     <div class="bo-modal-backdrop" id="tpaModal">
-        <div class="bo-modal">
+        <div class="bo-modal wide">
             <div class="bo-modal-head">
                 <h3 id="formTitle">Nouveau TPA</h3>
                 <button type="button" class="bo-modal-close" id="tpaModalClose">&times;</button>
             </div>
             <form id="tpaForm">
                 <input type="hidden" id="tpaId">
+                <h4 class="bo-form-section">Informations générales</h4>
                 <div class="form-grid two-col">
                     <div class="form-group">
                         <label for="nom">Nom *</label>
-                        <input id="nom" required>
+                        <input id="nom" required placeholder="Ex. TPA Assistance+">
                     </div>
                     <div class="form-group">
                         <label for="pays">Pays</label>
-                        <input id="pays">
+                        <input id="pays" placeholder="Ex. Congo">
                     </div>
                     <div class="form-group">
                         <label for="email">E-mail</label>
-                        <input id="email" type="email">
+                        <input id="email" type="email" placeholder="contact@tpa.com">
                     </div>
                     <div class="form-group">
                         <label for="telephone">Téléphone</label>
-                        <input id="telephone">
+                        <input id="telephone" type="tel" placeholder="+242 ...">
                     </div>
                     <div class="form-group">
                         <label for="contactNom">Contact</label>
-                        <input id="contactNom">
+                        <input id="contactNom" placeholder="Nom du référent">
                     </div>
                     <div class="form-group">
                         <label for="estActif">Statut</label>
@@ -92,27 +93,43 @@
                     </div>
                     <div class="form-group full-width">
                         <label for="adresse">Adresse</label>
-                        <textarea id="adresse" rows="2"></textarea>
+                        <textarea id="adresse" rows="2" placeholder="Adresse du siège"></textarea>
                     </div>
+                </div>
+
+                <h4 class="bo-form-section">Réseau d'hôpitaux</h4>
+                <div class="form-grid two-col">
                     <div class="form-group full-width">
                         <label for="hospitalIds">Hôpitaux du réseau</label>
                         <select id="hospitalIds" multiple size="5"></select>
+                        <small class="muted">Un hôpital ne peut appartenir qu'à un seul réseau TPA. Maintenez Ctrl/⌘ pour sélectionner plusieurs hôpitaux.</small>
+                    </div>
+                </div>
+
+                <h4 class="bo-form-section">Agents TPA</h4>
+                <div class="form-grid two-col">
+                    <div class="form-group">
+                        <label for="agentsSinistreIds">Agents sinistre</label>
+                        <select id="agentsSinistreIds" multiple size="4"></select>
+                        <small class="muted">Suivi des alertes et du circuit sinistre.</small>
                     </div>
                     <div class="form-group">
-                        <label for="agentsSinistreIds">Agents sinistre TPA</label>
-                        <select id="agentsSinistreIds" multiple size="3"></select>
+                        <label for="agentsMedicalIds">Agents médical</label>
+                        <select id="agentsMedicalIds" multiple size="4"></select>
+                        <small class="muted">Suivi de la prise en charge (séjours, bons).</small>
                     </div>
                     <div class="form-group">
-                        <label for="agentsMedicalIds">Agents médical TPA</label>
-                        <select id="agentsMedicalIds" multiple size="3"></select>
+                        <label for="agentsComptableIds">Agents comptable</label>
+                        <select id="agentsComptableIds" multiple size="4"></select>
+                        <small class="muted">Suivi des factures et décisions.</small>
                     </div>
-                    <div class="form-group">
-                        <label for="agentsComptableIds">Agents comptable TPA</label>
-                        <select id="agentsComptableIds" multiple size="3"></select>
-                    </div>
+                </div>
+
+                <h4 class="bo-form-section">Notes</h4>
+                <div class="form-grid two-col">
                     <div class="form-group full-width">
-                        <label for="notes">Notes</label>
-                        <textarea id="notes" rows="2"></textarea>
+                        <label for="notes">Notes internes</label>
+                        <textarea id="notes" rows="2" placeholder="Informations complémentaires (optionnel)"></textarea>
                     </div>
                 </div>
                 <div class="bo-modal-actions">
@@ -126,8 +143,8 @@
     <script src="js/api.js?v=20261013"></script>
     <script src="js/auth.js?v=5"></script>
     <script src="js/health-check.js?v=2"></script>
-    <script src="js/admin-tpas.js?v=1"></script>
+    <script src="js/admin-tpas.js?v=2"></script>
     <script src="js/permissions.js?v=6"></script>
-    <script src="js/backoffice-nav.js?v=26"></script>
+    <script src="js/backoffice-nav.js?v=27"></script>
 </body>
 </html>

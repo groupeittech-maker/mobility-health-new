@@ -87,6 +87,9 @@ async function loadHospitalSelect(excludeTpaId) {
 
 function renderList() {
     const mount = $('listMount');
+    const canEdit = window.MhPermissions
+        ? window.MhPermissions.can('comptes_intermediaires', 'edition')
+        : true;
     const q = ($('searchInput').value || '').toLowerCase();
     const actif = $('actifFilter').value;
     const rows = tpas.filter((t) => {
@@ -106,25 +109,47 @@ function renderList() {
             <tbody>
             ${rows.map((t) => {
                 const d = tpasDetails[t.id] || {};
-                const nbH = (d.hospitals || []).length;
+                const hospitals = d.hospitals || [];
+                const nbH = hospitals.length;
                 const nbA = d.agents ? Object.values(d.agents).flat().length : 0;
+                const hospitalNames = hospitals.map((h) => h.nom).filter(Boolean).join(', ');
+                const initials = escapeHtml((t.nom || '?').trim().charAt(0).toUpperCase() || '?');
+                const contactBits = [t.contact_nom, t.email, t.telephone].filter(Boolean);
                 return `<tr>
-                    <td><strong>${escapeHtml(t.nom)}</strong></td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:.55rem;">
+                            <span style="display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:#efeaf9;color:#4e267c;font-weight:700;font-size:.72rem;">${initials}</span>
+                            <strong>${escapeHtml(t.nom)}</strong>
+                        </div>
+                    </td>
                     <td>${escapeHtml(t.pays || '—')}</td>
-                    <td>${escapeHtml(t.contact_nom || t.email || t.telephone || '—')}</td>
-                    <td>${nbH} hôpital${nbH > 1 ? 'aux' : ''}</td>
+                    <td>${contactBits.length ? `<div>${escapeHtml(contactBits[0])}</div>${contactBits.length > 1 ? `<div class="muted">${escapeHtml(contactBits.slice(1).join(' · '))}</div>` : ''}` : '—'}</td>
+                    <td title="${escapeHtml(hospitalNames)}">${nbH} hôpital${nbH > 1 ? 'aux' : ''}${hospitalNames ? `<div class="muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(hospitalNames)}</div>` : ''}</td>
                     <td>${nbA}</td>
-                    <td><span class="badge ${t.est_actif ? 'badge-success' : 'badge-muted'}">${t.est_actif ? 'Actif' : 'Inactif'}</span></td>
-                    <td class="actions">
-                        <button class="btn-outline btn-sm" data-edit="${t.id}">Modifier</button>
-                        <button class="btn-outline btn-sm danger" data-del="${t.id}">Supprimer</button>
+                    <td><span class="bo-badge ${t.est_actif ? 'valide' : 'cloturee'}">${t.est_actif ? 'Actif' : 'Inactif'}</span></td>
+                    <td class="table-actions">
+                        ${canEdit ? `<select class="action-select">
+                            <option value="">⚙️ Actions</option>
+                            <option data-edit="${t.id}">✏️ Modifier</option>
+                            <option data-delete="${t.id}">🗑 Supprimer</option>
+                        </select>` : '—'}
                     </td>
                 </tr>`;
             }).join('')}
             </tbody>
         </table>`;
-    mount.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openModal(Number(b.dataset.edit))));
-    mount.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => removeTpa(Number(b.dataset.del))));
+    mount.querySelectorAll('select.action-select').forEach((sel) => {
+        sel.addEventListener('change', () => {
+            const opt = sel.options[sel.selectedIndex];
+            sel.selectedIndex = 0;
+            if (!opt || !opt.dataset) return;
+            if (opt.dataset.edit) {
+                openModal(Number(opt.dataset.edit));
+            } else if (opt.dataset.delete) {
+                removeTpa(Number(opt.dataset.delete));
+            }
+        });
+    });
 }
 
 function openModal(id) {
